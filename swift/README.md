@@ -126,7 +126,7 @@ This project is currently in **early development phase**. The codebase includes:
 - Architecture planning and documentation
 - Core directory organization
 - Phase 1: Core Models (Card, Module, Player, GameState)
-- Phase 2: Game Rules Engine, with all the VIRUS! rules ([design](docs/superpowers/specs/2026-12-30-motor-juego-design.md))
+- Phase 2: Game Rules Engine, with all the VIRUS! rules ([design](../docs/superpowers/specs/2026-12-30-motor-juego-design.md))
 - Phase 3: Bots and a playable terminal game (in Spanish)
 
 🚧 **In Progress:**
@@ -175,7 +175,7 @@ External dependencies will be managed via Swift Package Manager if added in futu
 ## 📄 Additional Documentation
 
 - [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md) — Detailed architecture and design patterns
-- [`Diagramas/VirusClases.svg`](Diagramas/VirusClases.svg) — UML class diagram
+- [`Diagramas/VirusClases.svg`](../Diagramas/VirusClases.svg) — UML class diagram
 
 ## 📜 License
 

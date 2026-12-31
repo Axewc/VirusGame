@@ -110,7 +110,7 @@ This project intentionally avoids external dependencies to:
 
 ## Core Components
 
-> The Models, Rules, Engine and Bots layers are implemented. The snippets below are the original sketches; where they differ, the code in `Sources/Core/` and the [engine design](docs/superpowers/specs/2026-12-30-motor-juego-design.md) are authoritative.
+> The Models, Rules, Engine and Bots layers are implemented. The snippets below are the original sketches; where they differ, the code in `Sources/Core/` and the [engine design](../docs/superpowers/specs/2026-12-30-motor-juego-design.md) are authoritative.
 
 ### 1. Model Layer (`Sources/Core/Models/`)
 

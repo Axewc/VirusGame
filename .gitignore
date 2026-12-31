@@ -63,3 +63,14 @@ fastlane/test_output
 
 # Code Injection
 iOSInjectionProject/
+# Node and Expo
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+npm-debug.*
+.env*.local
+/ios
+/android
