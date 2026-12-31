@@ -6,7 +6,7 @@ import { Stretch } from './Band.tsx';
 import { Picture } from './CardFace.tsx';
 import { INK } from './colors.ts';
 import { Table } from './Table.tsx';
-import { STAGGER, timingOf } from './timing.ts';
+import { SOUND, STAGGER, timingOf } from './timing.ts';
 
 type Piece = { color: Color; status: ModuleStatus };
 
@@ -32,7 +32,7 @@ const boxed = { borderLeftWidth: 2, borderRightWidth: 2 } as const;
 export const systemsPieces: Pieces = {
   Table,
   timing: timingOf,
-  sound: { stagger: STAGGER, end: 'train' },
+  sound: { ...SOUND, stagger: STAGGER },
   // The game in one look: four stretches, one lost to a shutter and one behind a bar.
   Banner: () => (
     <View style={styles.banner}>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Card, Color, Operation } from '../engine/types.ts';
-import { cardHint, cardTitle } from '../game/text.ts';
+import { agree, cardHint, cardTitle } from '../game/text.ts';
 import { hasSound, setSound, useSound } from '../sound/player';
 import { Button } from './Button.tsx';
 import { useReducedMotion } from './motion.ts';
@@ -22,7 +22,7 @@ export function HelpSheet({ visible, onClose }: { visible: boolean; onClose: () 
   const sound = useSound();
   const reducedMotion = useReducedMotion();
   const type = useType();
-  const { ModuleSign, StatusMark } = usePieces();
+  const { ModuleSign, StatusMark, sound: heard } = usePieces();
   const text = [styles.text, type.regular, { color: palette.text }];
   return (
     <Modal visible={visible} onRequestClose={onClose} animationType={reducedMotion ? 'none' : 'slide'} aria-label="Cómo se juega">
@@ -32,7 +32,7 @@ export function HelpSheet({ visible, onClose }: { visible: boolean; onClose: () 
             Cómo se juega
           </Text>
           {hasSound && (
-            <Switch label="Sonidos" hint="Cortos, y nunca hacen falta para jugar." on={sound} onChange={setSound} />
+            <Switch label="Sonidos" hint="Cortos, y nunca hacen falta para jugar." on={sound} onChange={(on) => setSound(on, heard.turn)} />
           )}
           <Text style={text}>{skin.help.goal}</Text>
           <Text style={text}>
@@ -63,7 +63,7 @@ export function HelpSheet({ visible, onClose }: { visible: boolean; onClose: () 
             {MARKS.map((status) => (
               <View key={status} style={styles.mark}>
                 <StatusMark status={status} />
-                <Text style={[styles.caption, type.medium, { color: palette.text }]}>{capitalized(skin.status[status])}</Text>
+                <Text style={[styles.caption, type.medium, { color: palette.text }]}>{capitalized(agree(skin.status[status], skin))}</Text>
               </View>
             ))}
           </View>

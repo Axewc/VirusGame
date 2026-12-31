@@ -7,6 +7,7 @@ import { legalMoves } from '../engine/moves.ts';
 import { SKINS } from './skins.ts';
 import { describe as describeIn, effectOf, moduleLabel, shortfall, whyNot } from './text.ts';
 import { narrow } from './targeting.ts';
+import { advance } from './turn.ts';
 
 test('one tap decides an attack', () => {
   const plays: Action[] = [
@@ -168,4 +169,71 @@ test('a defeat tells what was really missing', () => {
   assert.equal(left(...three.slice(1), put(4, 'blue', 'infected')), 'Te faltaron 2 módulos sanos');
   assert.equal(left(...three, put(4, 'blue', 'infected'), put(5, 'wild', 'infected')), 'Te faltó curar un módulo');
   assert.equal(shortfall([...three, put(4, 'blue', 'infected')], SKINS.body), 'Te faltó curar tus Pulmones');
+});
+
+test('the workshop speaks of its parts in the feminine', () => {
+  const { workshop } = SKINS;
+  const state = seated(
+    [put(1, 'blue', 'infected')],
+    [put(2, 'blue', 'protected'), put(3, 'green'), put(4, 'red', 'infected')],
+  );
+  const say = (action: Action, proposing = false) => describeIn(action, state, 0, workshop, proposing);
+  assert.equal(say({ type: 'attack', card: 0, module: 2 }), 'Rompiste el sello de la Pantalla de Kernel');
+  assert.equal(say({ type: 'attack', card: 0, module: 3 }), 'Infestaste el Ventilador de Kernel');
+  assert.equal(say({ type: 'attack', card: 0, module: 3 }, true), 'Infestar el Ventilador de Kernel');
+  assert.equal(say({ type: 'attack', card: 0, module: 4 }), 'Destruiste la Batería de Kernel');
+  assert.equal(say({ type: 'defend', card: 0, module: 1 }), 'Reparaste tu Pantalla');
+  assert.equal(say({ type: 'steal', card: 0, module: 3 }), 'Embargaste el Ventilador de Kernel');
+  assert.equal(say({ type: 'swapSystems', card: 0, player: 1 }), 'Cambiaste tu orden con Kernel');
+  assert.equal(effectOf({ type: 'attack', card: 0, module: 2 }, state, workshop), 'Romper el sello');
+  assert.equal(moduleLabel(put(1, 'blue', 'infected'), workshop), 'Pantalla, infestada');
+  assert.equal(moduleLabel(put(1, 'green', 'immunized'), workshop), 'Ventilador, garantizado');
+  const three = [put(1, 'red'), put(2, 'green'), put(3, 'yellow')];
+  const left = (...system: Module[]) => shortfall(system, workshop);
+  assert.equal(left(...three, put(4, 'blue', 'infected')), 'Te faltó reparar tu Pantalla');
+  assert.equal(left(...three), 'Te faltó una pieza');
+  assert.equal(left(...three.slice(1), put(4, 'blue', 'infected')), 'Te faltaron 2 piezas sanas');
+  assert.equal(left(...three, put(4, 'blue', 'infected'), put(5, 'wild', 'infected')), 'Te faltó reparar una pieza');
+});
+
+test('the workshop never says a word of another theme', () => {
+  const { workshop } = SKINS;
+  const said = new Set<string>();
+  const values = (item: unknown): void => {
+    if (typeof item === 'string') said.add(item);
+    else if (item && typeof item === 'object') Object.values(item).forEach(values);
+  };
+  values({ ...workshop, id: '' });
+  for (let seed = 0; seed < 40; seed++) {
+    let state = newGame(['Tú', ...workshop.rivals.slice(0, 3)], seed);
+    while (state.winner === null) {
+      const legal = legalMoves(state);
+      for (const card of state.players[state.current]!.hand) {
+        if (!legal.some((m) => 'card' in m && m.card === card.id)) said.add(whyNot(card, state, workshop));
+      }
+      const action = decide(state);
+      for (const viewer of [state.current, (state.current + 1) % 4]) said.add(describeIn(action, state, viewer, workshop));
+      said.add(effectOf(action, state, workshop));
+      state = play(action, state);
+    }
+    for (const player of state.players) said.add(shortfall(player.system, workshop));
+  }
+  assert.ok(said.size > 200);
+  for (const text of said) {
+    assert.doesNotMatch(text, /módulo|sistema|malware|infect|vacun|órgano|undefined/i);
+    assert.doesNotMatch(text, /\b(un|los|ningún) (pieza|plaga|orden)|piezas \w+os\b/i);
+  }
+});
+
+test('a seal that a rival breaks leaves its remains until your next play', () => {
+  const card: Card = { id: 90, kind: 'malware', color: 'red' };
+  const sealed: Module = { ...put(1, 'red', 'protected'), attached: [{ id: 51, kind: 'defense', color: 'red' }] };
+  const spare: Card = { id: 91, kind: 'module', color: 'green' };
+  const deck: Card[] = [1, 2, 3, 4].map((n) => ({ id: 100 + n, kind: 'defense', color: 'blue' }));
+  const start = seated([sealed], [put(2, 'blue')], [spare]);
+  const game = { ...start, deck, current: 1, players: [start.players[0]!, { ...start.players[1]!, hand: [card] }] };
+  const broke = advance({ game, notes: ['', ''] }, { type: 'attack', card: 90, module: 1 }, SKINS.workshop)!;
+  assert.deepEqual(broke.session.broken, [1]);
+  const after = advance(broke.session, { type: 'install', card: 91 }, SKINS.workshop)!;
+  assert.deepEqual(after.session.broken, []);
 });

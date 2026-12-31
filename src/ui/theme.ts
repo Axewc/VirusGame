@@ -45,6 +45,31 @@ const PALETTES: Record<SkinId, { light: Palette; dark: Palette }> = {
       chosen: '#F3F5F3',
     },
   },
+  // A dark cutting mat in both modes. Paper is for the orders: see src/ui/workshop/colors.ts.
+  workshop: {
+    light: {
+      background: '#1D4B45',
+      surface: '#12322E',
+      text: '#F7F8F3',
+      muted: '#B9CFCA',
+      track: '#B9CFCA',
+      accent: '#F7F8F3',
+      onAccent: '#1B1D22',
+      edge: '#B9CFCA',
+      chosen: '#F7F8F3',
+    },
+    dark: {
+      background: '#0E2421',
+      surface: '#081614',
+      text: '#F7F8F3',
+      muted: '#9DB3AE',
+      track: '#9DB3AE',
+      accent: '#F7F8F3',
+      onAccent: '#1B1D22',
+      edge: '#9DB3AE',
+      chosen: '#F7F8F3',
+    },
+  },
   body: {
     light: {
       background: '#DDEBE9',
@@ -77,11 +102,15 @@ export function usePalette(): Palette {
 }
 
 /** How wide the header can get. */
-export const HEADER_WIDTH: Record<SkinId, number | '100%'> = { systems: '100%', body: 1040 };
+export const HEADER_WIDTH: Record<SkinId, number | '100%'> = { systems: '100%', workshop: '100%', body: 1040 };
+
+/** Themes with a dark ground in both modes need light icons in the status bar, and a focus ring for dark and paper. */
+export const ALWAYS_DARK: Record<SkinId, boolean> = { systems: false, workshop: true, body: false };
 
 /** How buttons are cut. */
 export const BUTTON: Record<SkinId, { radius: number; outlined: boolean }> = {
   systems: { radius: 4, outlined: true },
+  workshop: { radius: 0, outlined: false },
   body: { radius: 14, outlined: false },
 };
 
@@ -102,12 +131,33 @@ const ARCHIVO: Type = {
   regular: { fontFamily: 'Archivo-Regular', fontWeight: 'normal' },
 };
 
-/** Whether Archivo has loaded. Until then, and if it never does, the system's letters are used. */
-export const FontsContext = createContext(false);
+/** Letters for a form. What runs on is in Archivo. */
+const NARROW = { fontFamily: 'ArchivoNarrow-Bold', fontWeight: 'normal' } as const;
+
+export type Fonts = { readonly archivo: boolean; readonly narrow: boolean };
+
+/** Which letters have loaded. Until they do, and if they never do, the system's are used. */
+export const FontsContext = createContext<Fonts>({ archivo: false, narrow: false });
+
+const LETTERS: Record<SkinId, (fonts: Fonts) => Type> = {
+  systems: ({ archivo }) => (archivo ? ARCHIVO : SYSTEM_TYPE),
+  workshop: ({ archivo, narrow }) => ({
+    ...(narrow ? { title: NARROW, strong: NARROW, medium: NARROW } : SYSTEM_TYPE),
+    regular: archivo ? ARCHIVO.regular : SYSTEM_TYPE.regular,
+  }),
+  body: () => SYSTEM_TYPE,
+};
+
+/** What a theme waits for before it is first drawn. */
+export const READY: Record<SkinId, (fonts: Fonts) => boolean> = {
+  systems: ({ archivo }) => archivo,
+  workshop: ({ archivo, narrow }) => archivo && narrow,
+  body: () => true,
+};
 
 export function useType(): Type {
-  const loaded = useContext(FontsContext);
-  return useSkin().id === 'systems' && loaded ? ARCHIVO : SYSTEM_TYPE;
+  const fonts = useContext(FontsContext);
+  return LETTERS[useSkin().id](fonts);
 }
 
 /**
@@ -123,6 +173,9 @@ export function useTextScale(): number {
   if (Platform.OS !== 'web') return fontScale;
   return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 }
+
+/** For what may have a frame around it: the focus ring goes outside of the frame. */
+export const framed = Platform.OS === 'web' ? { dataSet: { framed: '' } } : {};
 
 /** Marks what can be focused on a dark ground in both modes. See public/index.html. */
 export const onDark = Platform.OS === 'web' ? { dataSet: { onDark: '' } } : {};

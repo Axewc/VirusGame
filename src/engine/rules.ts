@@ -24,7 +24,7 @@ export const healthyCount = (system: readonly Module[]) => system.filter((m) => 
 
 export type Location = { player: number; slot: number; module: Module };
 
-export function locate(state: GameState, id: number): Location | null {
+export function locate(state: Pick<GameState, 'players'>, id: number): Location | null {
   for (const [player, { system }] of state.players.entries()) {
     const slot = system.findIndex((m) => m.id === id);
     if (slot >= 0) return { player, slot, module: system[slot]! };

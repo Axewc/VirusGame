@@ -18,7 +18,7 @@ export function Button({ label, onPress, kind = 'primary', disabled = false }: P
         styles.button,
         { borderRadius: radius },
         primary && { backgroundColor: palette.accent },
-        (outlined || !primary) && { borderColor: palette.edge, borderWidth: 2 },
+        outlined || !primary ? { borderColor: palette.edge, borderWidth: 2 } : [styles.filled, { borderColor: palette.accent }],
         { opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
       ]}
     >
@@ -35,5 +35,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Not seen until a high contrast mode takes the fill away. It takes no more room than without it.
+  filled: { borderWidth: 2, paddingVertical: 8, paddingHorizontal: 20 },
   label: { fontSize: rem(17), textAlign: 'center', userSelect: 'none' },
 });

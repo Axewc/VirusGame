@@ -17,6 +17,9 @@ const the = (color: Color, skin: Skin) => `${skin.articles[color]} ${skin.colors
 const owned = (whose: 'tu' | 'su', color: Color, skin: Skin) =>
   `${whose}${skin.articles[color] === 'los' ? 's' : ''} ${skin.colors[color]}`;
 
+/** "sanos", "sanas": a word about several modules. */
+export const agree = (word: string, skin: Skin) => (skin.feminine ? word.replace(/o(s?)$/, 'a$1') : word);
+
 function statusOf(module: Module, skin: Skin): string {
   const word = skin.status[module.status];
   const article = skin.articles[module.color];
@@ -38,21 +41,18 @@ function verbOf(action: Action, state: GameState, skin: Skin): Verb {
     case 'install':
       return skin.verbs.install;
     case 'attack':
-      if (status(action.module) === 'infected') return ['Destruiste', 'Destruyó', 'Destruir'];
-      return status(action.module) === 'protected' ? skin.verbs.unprotect : ['Infectaste', 'Infectó', 'Infectar'];
+      if (status(action.module) === 'infected') return skin.verbs.destroy;
+      return status(action.module) === 'protected' ? skin.verbs.unprotect : skin.verbs.infect;
     case 'defend':
-      if (status(action.module) === 'infected') return ['Curaste', 'Curó', 'Curar'];
-      return status(action.module) === 'protected' ? ['Inmunizaste', 'Inmunizó', 'Inmunizar'] : skin.verbs.protect;
+      if (status(action.module) === 'infected') return skin.verbs.cure;
+      return status(action.module) === 'protected' ? skin.verbs.immunize : skin.verbs.protect;
     case 'transplant':
-      return ['Cambiaste', 'Cambió', 'Cambiar'];
     case 'steal':
-      return ['Robaste', 'Robó', 'Robar'];
     case 'contagion':
-      return ['Contagiaste', 'Contagió', 'Contagiar'];
+    case 'swapSystems':
+      return skin.verbs[action.type];
     case 'forceDiscard':
       return ['Dejaste a todos sin cartas', 'Dejó a todos sin cartas', 'Dejar a todos sin cartas'];
-    case 'swapSystems':
-      return [`Cambiaste de ${skin.system}`, `Cambió de ${skin.system}`, `Cambiar de ${skin.system}`];
     case 'discard':
       return ['Descartaste', 'Descartó', 'Descartar'];
     case 'pass':
@@ -68,25 +68,28 @@ export function buttonOf(action: Action, state: GameState, skin: Skin): string {
 
 /** What an action does, for a label: "Infectar", "Curar". */
 export const effectOf = (action: Action, state: GameState, skin: Skin): string =>
-  verbOf(action, state, skin)[2].replace(/ de$/, '');
+  verbOf(action, state, skin)[2].replace(/ (de|a)$/, '');
 
 /** Tells the person at `viewer` what `action`, about to be taken in `state`, does. Or would do, if still `proposed`. */
 export function describe(action: Action, state: GameState, viewer: number, skin: Skin, proposed = false): string {
   const [you, they, todo] = verbOf(action, state, skin);
   const verb = proposed ? todo : state.current === viewer ? you : they;
   const thing = objectOf(action, state, viewer, skin);
-  return `${verb} ${thing}`.trim().replace(/ de el /, ' del ');
+  return `${verb} ${thing}`.trim().replace(/ de el /, ' del ').replace(/ a el /, ' al ');
+}
+
+/** A module and whose it is, from where `viewer` sits: "tu Nube", "la Nube de Kernel". */
+export function nameOf(id: number, state: Pick<GameState, 'players' | 'current'>, viewer: number, skin: Skin): string {
+  const found = locate(state, id);
+  if (!found) return '';
+  const { color } = found.module;
+  if (found.player === viewer) return owned('tu', color, skin);
+  if (found.player === state.current) return owned('su', color, skin);
+  return `${the(color, skin)} de ${state.players[found.player]!.name}`;
 }
 
 function objectOf(action: Action, state: GameState, viewer: number, skin: Skin): string {
-  const name = (id: number) => {
-    const found = locate(state, id);
-    if (!found) return '';
-    const { color } = found.module;
-    if (found.player === viewer) return owned('tu', color, skin);
-    if (found.player === state.current) return owned('su', color, skin);
-    return `${the(color, skin)} de ${state.players[found.player]!.name}`;
-  };
+  const name = (id: number) => nameOf(id, state, viewer, skin);
   switch (action.type) {
     case 'install': {
       const card = state.players[state.current]!.hand.find((c) => c.id === action.card);
@@ -121,25 +124,24 @@ export function whyNot(card: Card, state: GameState, skin: Skin): string {
   // A wild card matches everything, so it can only miss when there is nothing at all.
   const missing = (color: Color) => (color === 'wild' ? things : `${skin.colors[color]} ni ${skin.colors.wild}`);
   const none = `Ningún rival tiene ${things}`;
-  const immune = `Solo quedan ${things} inmunes`;
 
   if (card.kind === 'module') return `Ya tienes ${the(card.color, skin)}`;
   if (card.kind === 'malware') {
     if (!theirs.some((m) => matches(card.color, m.color))) return `Ningún rival tiene ${missing(card.color)}`;
-    return theirs.every((m) => m.status === 'immunized') ? immune : 'Lo que puede infectar ya es inmune';
+    return theirs.every((m) => m.status === 'immunized') ? skin.reasons.allImmune : skin.reasons.attackImmune;
   }
   if (card.kind !== 'operation') {
     if (!mine.some((m) => matches(card.color, m.color))) return `No tienes ${missing(card.color)}`;
-    return 'Lo que puede defender ya es inmune';
+    return skin.reasons.defendImmune;
   }
   switch (card.operation) {
     case 'steal':
       if (theirs.length === 0) return none;
-      return theirs.every((m) => m.status === 'immunized') ? immune : 'Ya tienes los que podrías robar';
+      return theirs.every((m) => m.status === 'immunized') ? skin.reasons.allImmune : skin.reasons.stealOwned;
     case 'contagion':
       return mine.some((m) => m.status === 'infected')
-        ? 'Ningún rival lo puede recibir'
-        : `No tienes ${skin.kinds.malware.toLowerCase()} que pasar`;
+        ? skin.reasons.noReceiver
+        : skin.reasons.nothingToPass;
     case 'transplant':
       return `No hay ${things} que se puedan cambiar`;
     default:
@@ -150,13 +152,15 @@ export function whyNot(card: Card, state: GameState, skin: Skin): string {
 /** What someone who lost was missing. */
 export function shortfall(system: readonly Module[], skin: Skin): string {
   const thing = skin.kinds.module.toLowerCase();
+  const one = `${skin.feminine ? 'una' : 'un'} ${thing}`;
+  const cure = skin.verbs.cure[2].toLowerCase();
   const missing = MODULES_TO_WIN - healthyCount(system);
   const infected = system.filter((m) => m.status === 'infected');
   if (missing <= 0) return '';
   if (infected.length >= missing) {
-    if (missing > 1) return `Te faltó curar ${missing} ${thing}s`;
-    return `Te faltó curar ${infected.length === 1 ? owned('tu', infected[0]!.color, skin) : `un ${thing}`}`;
+    if (missing > 1) return `Te faltó ${cure} ${missing} ${thing}s`;
+    return `Te faltó ${cure} ${infected.length === 1 ? owned('tu', infected[0]!.color, skin) : one}`;
   }
-  if (missing === 1) return `Te faltó un ${thing}`;
-  return `Te faltaron ${missing} ${thing}s${infected.length > 0 ? ' sanos' : ''}`;
+  if (missing === 1) return `Te faltó ${one}`;
+  return `Te faltaron ${missing} ${thing}s${infected.length > 0 ? ` ${agree('sanos', skin)}` : ''}`;
 }

@@ -15,6 +15,8 @@ export type Session = {
   readonly notes: readonly string[];
   /** Modules that rivals changed since the person last played. Older saved games do not have it. */
   readonly changed?: readonly number[];
+  /** Modules of the person that lost their protection to a rival since then, and have not changed again. */
+  readonly broken?: readonly number[];
 };
 
 export function newSession(bots: number, skin: Skin): Session {
@@ -48,10 +50,16 @@ export function advance(session: Session, action: Action, skin: Skin): { session
     after = play(action, after);
   }
 
-  const old = game.current === HUMAN && action.type !== 'pass' ? [] : (session.changed ?? []);
+  const own = game.current === HUMAN && action.type !== 'pass';
+  const old = own ? [] : (session.changed ?? []);
   const touched = game.current === HUMAN ? [] : record.effects.map((effect) => effect.module);
   const changed = [...new Set([...old, ...touched])].filter((id) => locate(after, id));
-  return { session: { game: after, notes, changed }, record };
+  const lost = record.effects.filter((effect) => effect.type === 'unprotect' && effect.from === HUMAN && game.current !== HUMAN);
+  const broken = [...new Set([...(own ? [] : (session.broken ?? [])), ...lost.map((effect) => effect.module)])].filter((id) => {
+    const place = locate(after, id);
+    return place?.player === HUMAN && place.module.status === 'healthy';
+  });
+  return { session: { game: after, notes, changed, broken }, record };
 }
 
 const withNote = (notes: readonly string[], player: number, note: string) =>

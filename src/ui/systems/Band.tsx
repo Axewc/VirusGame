@@ -6,9 +6,10 @@ import type { Color, Module, ModuleStatus } from '../../engine/types.ts';
 import { ModuleSlot } from '../slots.tsx';
 import type { Picking } from '../table.ts';
 import { keepColors, usePalette } from '../theme.ts';
+import type { Motion } from '../timing.ts';
 import { INK, PAINT, PLATE, STRIPES } from './colors.ts';
 import { Frame } from './Frame.tsx';
-import { MovingStretch, type Motion } from './MovingStretch.tsx';
+import { MovingStretch } from './MovingStretch.tsx';
 import { Pictogram } from './Pictogram.tsx';
 
 type BandProps = {

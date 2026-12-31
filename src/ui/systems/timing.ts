@@ -1,4 +1,6 @@
-import type { Effect, PlayRecord } from '../../game/record.ts';
+import type { Effect } from '../../game/record.ts';
+import type { ThemeSound } from '../../sound/cues.ts';
+import { timingWith } from '../timing.ts';
 
 /** How long each thing takes to be seen, in ms. */
 export const MOVES: Record<Effect['type'], number> = {
@@ -15,22 +17,15 @@ export const CARD_OUT = 200;
 export const BLACKOUT = 400;
 /** The train running along the line that won. */
 export const LAST_RUN = 1600;
+/** All but the time between pairs. */
+export const SOUND = {
+  effects: { infect: 'shutter', cure: 'shutter', protect: 'bar', immunize: 'bar', unprotect: 'bar', destroy: 'drop' },
+  turn: 'turn',
+  // The long one goes with a train that runs.
+  end: { sound: 'train', at: 0 },
+  stillEnd: 'turn',
+} as const satisfies Omit<ThemeSound, 'stagger'>;
 /** Between one pair and the next in a contagion. */
 export const STAGGER = 120;
 
-const longest = (times: number[]) => Math.max(0, ...times);
-
-/** First what goes away, on the table as it was; then what arrives or changes, on the table as it is. */
-export function timingOf({ action, cards, effects, players }: PlayRecord): { leave: number; arrive: number } {
-  const mine = players[0] === 0;
-  return {
-    leave: longest([
-      ...effects.filter((e) => e.type === 'destroy' || e.type === 'move').map((e) => MOVES[e.type]),
-      ...(mine && cards.length > 0 ? [CARD_OUT] : []),
-    ]),
-    arrive: longest([
-      ...effects.filter((e) => e.type !== 'destroy').map((e) => MOVES[e.type] + e.step * STAGGER),
-      ...(action === 'forceDiscard' ? [BLACKOUT] : []),
-    ]),
-  };
-}
+export const timingOf = timingWith({ moves: MOVES, cardOut: CARD_OUT, forceDiscard: BLACKOUT, stagger: STAGGER });

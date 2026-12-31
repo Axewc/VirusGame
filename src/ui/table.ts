@@ -4,7 +4,7 @@ import type { Card, Color, ModuleStatus, Player } from '../engine/types.ts';
 import type { PlayRecord } from '../game/record.ts';
 import type { Target } from '../game/targeting.ts';
 import type { Phase, Timing } from '../game/useGame.ts';
-import type { Sound } from '../sound/waves.ts';
+import type { ThemeSound } from '../sound/cues.ts';
 
 /** Where the person is in their turn. Each theme puts it in its own words. */
 export type Step =
@@ -45,6 +45,8 @@ export type TableProps = {
   readonly told: string;
   /** Modules that rivals changed since the person last played. */
   readonly changed: readonly number[];
+  /** Modules of the person whose protection a rival has broken since then. */
+  readonly broken: readonly number[];
   readonly step: Step;
   readonly selectedCard: Card | undefined;
   /** The only play left for that card, as a sentence. */
@@ -69,8 +71,7 @@ export type Pieces = {
   readonly Table: (props: TableProps) => ReactNode;
   /** How long the table takes to show a play. */
   readonly timing: Timing;
-  /** The time between the pairs of a contagion, in ms, and what is heard when the game ends. */
-  readonly sound: { readonly stagger: number; readonly end: Sound };
+  readonly sound: ThemeSound;
   /** The top of the home screen. */
   readonly Banner: () => ReactNode;
   /** A few modules, small, to choose the theme by. */

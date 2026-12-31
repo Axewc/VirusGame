@@ -3,9 +3,10 @@ import { Pressable, View, type LayoutChangeEvent, type StyleProp, type ViewStyle
 import { healthyCount, MODULES_TO_WIN } from '../engine/rules.ts';
 import type { Module, Player } from '../engine/types.ts';
 import type { Target } from '../game/targeting.ts';
-import { moduleLabel } from '../game/text.ts';
+import { agree, moduleLabel } from '../game/text.ts';
 import { useSkin } from './skin.ts';
 import type { HandCard, Picking } from './table.ts';
+import { framed } from './theme.ts';
 
 // What can be tapped and what is said aloud, whatever the theme draws inside.
 
@@ -17,18 +18,21 @@ type ModuleSlotProps = {
   picking: Picking;
   /** A rival changed it since the person last played. */
   changed?: boolean;
+  /** A rival broke its protection. */
+  broken?: boolean;
   style: StyleProp<ViewStyle>;
   children: (state: ModuleState) => ReactNode;
 };
 
 /** A module on the table. Only what can be chosen right now is a button. */
-export function ModuleSlot({ module, owner, picking, changed = false, style, children }: ModuleSlotProps) {
+export function ModuleSlot({ module, owner, picking, changed = false, broken = false, style, children }: ModuleSlotProps) {
   const { options, picked: all, effect, onPick } = picking;
   const target: Target = `module:${module.id}`;
   const available = options.has(target);
   const picked = all.includes(target);
   const choosing = [...options].some((option) => option.startsWith('module:'));
-  const label = `${moduleLabel(module, useSkin())}, de ${owner}${changed ? ', cambió hace poco' : ''}${picked ? ', ya lo elegiste' : ''}`;
+  const skin = useSkin();
+  const label = `${moduleLabel(module, skin)}, de ${owner}${broken ? ', sello roto' : ''}${changed ? ', cambió hace poco' : ''}${picked ? `, ya ${skin.feminine ? 'la' : 'lo'} elegiste` : ''}`;
   const content = children({ available, picked, dimmed: choosing && !available && !picked });
   if (!available) {
     return (
@@ -38,7 +42,7 @@ export function ModuleSlot({ module, owner, picking, changed = false, style, chi
     );
   }
   return (
-    <Pressable role="button" aria-label={`${effect(target)}: ${label}`} onPress={() => onPick(target)} style={style}>
+    <Pressable {...framed} role="button" aria-label={`${effect(target)}: ${label}`} onPress={() => onPick(target)} style={style}>
       {content}
     </Pressable>
   );
@@ -55,7 +59,7 @@ type CardSlotProps = {
 /** A card in hand. The theme writes its kind and its name inside, and they are what is read aloud. */
 export function CardSlot({ item, disabled, onPress, style, children }: CardSlotProps) {
   return (
-    <Pressable role="button" aria-pressed={item.selected} disabled={disabled} onPress={onPress} style={style}>
+    <Pressable {...(item.selected && framed)} role="button" aria-pressed={item.selected} disabled={disabled} onPress={onPress} style={style}>
       {children}
     </Pressable>
   );
@@ -78,9 +82,10 @@ export const playerTarget = (index: number): Target => `player:${index}`;
 
 /** A player's place at the table. Can be tapped only when a card targets the whole player. */
 export function SeatSlot({ player, index, active, picking, style, onLayout, children }: SeatSlotProps) {
-  const things = useSkin().kinds.module.toLowerCase();
+  const skin = useSkin();
+  const things = skin.kinds.module.toLowerCase();
   const healthy = Math.min(healthyCount(player.system), MODULES_TO_WIN);
-  const label = `${player.name}, ${healthy} de ${MODULES_TO_WIN} ${things}s sanos${healthy === MODULES_TO_WIN - 1 ? ', a uno de ganar' : ''}${active ? ', tiene el turno' : ''}`;
+  const label = `${player.name}, ${healthy} de ${MODULES_TO_WIN} ${things}s ${agree('sanos', skin)}${healthy === MODULES_TO_WIN - 1 ? `, a ${skin.feminine ? 'una' : 'uno'} de ganar` : ''}${active ? ', tiene el turno' : ''}`;
   const target = playerTarget(index);
   if (!picking.options.has(target)) {
     return (

@@ -111,6 +111,8 @@ export function useGame(initial: Session, skin: Skin, { timing, reducedMotion, h
     game: visible,
     notes: session.notes,
     changed: marked.changed ?? [],
+    /** Its remains are part of how it breaks, so they are there from the start. */
+    broken: (phase === 'leaving' ? before : session).broken ?? [],
     record: phase === 'settled' ? null : record,
     phase,
     /** The play being shown, as a sentence. */

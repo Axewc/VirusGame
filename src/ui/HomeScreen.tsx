@@ -41,20 +41,27 @@ export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
 
       <Choice
         label="Tema"
+        stacked
         value={skin.id}
         onChange={onSkin}
         options={SKIN_IDS.map((id) => {
           const { Sample } = PIECES[id];
+          const { name, notice } = SKINS[id];
           return {
-          value: id,
-          label: SKINS[id].name,
-          content: (
-            <View style={styles.skin}>
-              <Sample />
-              <Text style={[styles.skinName, type.strong, { color: palette.text }]}>{SKINS[id].name}</Text>
-            </View>
-          ),
-        };
+            value: id,
+            label: notice ? `${name}, ${notice.toLowerCase()}` : name,
+            content: (
+              <View style={styles.skin}>
+                <View style={styles.sample}>
+                  <Sample />
+                </View>
+                <View style={styles.skinWords}>
+                  <Text style={[styles.skinName, type.strong, { color: palette.text }]}>{name}</Text>
+                  {notice && <Text style={[styles.notice, type.regular, { color: palette.muted }]}>{notice}</Text>}
+                </View>
+              </View>
+            ),
+          };
         })}
       />
       <Choice
@@ -85,7 +92,10 @@ const styles = StyleSheet.create({
   intro: { gap: 8 },
   title: { letterSpacing: -0.8 },
   lead: { fontSize: rem(18), lineHeight: rem(26) },
-  skin: { alignItems: 'center', gap: 8, paddingVertical: 6 },
+  skin: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 6, minHeight: 40 },
+  sample: { width: 112 },
+  skinWords: { flex: 1 },
+  notice: { fontSize: rem(14), lineHeight: rem(18), userSelect: 'none' },
   skinName: { fontSize: rem(16), userSelect: 'none' },
   count: { fontSize: rem(19), userSelect: 'none' },
   actions: { gap: 12 },

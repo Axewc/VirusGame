@@ -1,6 +1,6 @@
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { SKINS, type SkinId } from './game/skins.ts';
@@ -9,7 +9,7 @@ import { dress, newSession, type Session } from './game/turn.ts';
 import { GameScreen } from './ui/GameScreen.tsx';
 import { HomeScreen } from './ui/HomeScreen.tsx';
 import { SkinContext, useSkin } from './ui/skin.ts';
-import { FontsContext, usePalette } from './ui/theme.ts';
+import { ALWAYS_DARK, FontsContext, READY, usePalette } from './ui/theme.ts';
 
 type Screen = { name: 'home'; saved: Session | null } | { name: 'game'; id: number; session: Session };
 
@@ -17,13 +17,15 @@ export function App() {
   const [skin, setSkin] = useState<SkinId | null>(null);
   useEffect(() => void loadSkin().then(setSkin), []);
 
-  const [loaded] = useFonts({
+  const [archivo] = useFonts({
     'ArchivoSemiExpanded-ExtraBold': require('../assets/fonts/ArchivoSemiExpanded-ExtraBold.ttf'),
     'Archivo-SemiBold': require('../assets/fonts/Archivo-SemiBold.ttf'),
     'Archivo-Regular': require('../assets/fonts/Archivo-Regular.ttf'),
   });
+  // Apart, so that one that fails does not take the other away.
+  const [narrow] = useFonts({ 'ArchivoNarrow-Bold': require('../assets/fonts/ArchivoNarrow-Bold.ttf') });
+  const fonts = useMemo(() => ({ archivo, narrow }), [archivo, narrow]);
   // Nobody waits more than a second for the letters: the game starts with the system's.
-  // Organs never uses them.
   const [waited, setWaited] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setWaited(true), 1000);
@@ -36,8 +38,8 @@ export function App() {
   };
   return (
     <SafeAreaProvider>
-      {skin && (loaded || waited || skin !== 'systems') && (
-        <FontsContext value={loaded}>
+      {skin && (waited || READY[skin](fonts)) && (
+        <FontsContext value={fonts}>
           <SkinContext value={SKINS[skin]}>
             <Screens onSkin={change} />
           </SkinContext>
@@ -59,6 +61,8 @@ function Screens({ onSkin }: { onSkin: (skin: SkinId) => void }) {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     document.title = skin.title;
+    // See the focus rings in public/index.html.
+    document.documentElement.toggleAttribute('data-double-ring', ALWAYS_DARK[skin.id]);
     document.documentElement.style.background = document.body.style.background = palette.background;
     for (const meta of document.querySelectorAll('meta[name=theme-color]')) {
       meta.setAttribute('content', palette.background);
@@ -69,7 +73,7 @@ function Screens({ onSkin }: { onSkin: (skin: SkinId) => void }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]}>
-      <StatusBar style="auto" />
+      <StatusBar style={ALWAYS_DARK[skin.id] ? 'light' : 'auto'} />
       {screen?.name === 'home' && (
         <HomeScreen
           canResume={screen.saved !== null}

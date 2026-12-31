@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Color } from '../../engine/types.ts';
+import { SOUND } from '../systems/timing.ts';
 import type { Pieces } from '../table.ts';
 import { keepColors, usePalette } from '../theme.ts';
 import { SIGN } from './colors.ts';
@@ -38,7 +39,7 @@ export const bodyPieces: Pieces = {
   Table,
   // Nothing travels here: icons jump as they change.
   timing: () => ({ leave: 0, arrive: 0 }),
-  sound: { stagger: 0, end: 'turn' },
+  sound: { ...SOUND, stagger: 0, end: { sound: 'turn', at: 0 } },
   Banner,
   Sample: () => (
     <View aria-hidden style={styles.sample}>

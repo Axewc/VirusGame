@@ -40,6 +40,20 @@
         outline: 3px dashed light-dark(#0050c8, #8fc1ff) !important;
         outline-offset: 4px !important;
       }
+      /* Paper and ink at once: it shows on the dark mat and on the paper orders. Dashed, unlike the frame of what is chosen. */
+      [data-double-ring] :focus-visible {
+        outline: 3px dashed #f7f8f3 !important;
+        outline-offset: 2px !important;
+        box-shadow: 0 0 0 6px #1b1d22 !important;
+      }
+      /* Outside of the frame around what is chosen, or can be. */
+      [data-double-ring] [data-framed]:focus-visible {
+        outline-offset: 8px !important;
+        box-shadow: 0 0 0 12px #1b1d22 !important;
+      }
+      [data-double-ring] [data-on-dark]:focus-visible {
+        box-shadow: none !important;
+      }
       /* On the train, light on its dark sign: neither blue shows on orange. */
       [data-on-dark]:focus-visible {
         outline-color: #f3f5f3 !important;

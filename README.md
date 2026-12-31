@@ -2,9 +2,10 @@
 
 Juego de cartas inspirado en la mecánica de «VIRUS!», con iconos propios al estilo del metro de la Ciudad de México. Completa cuatro colores antes de que tus rivales te los infecten.
 
-Se juega con dos temas, que se eligen al inicio y comparten reglas y partida guardada:
+Se juega con tres temas, que se eligen al inicio y comparten reglas y partida guardada:
 
 - **Sistemas** (*Cyber Systems*): módulos, malware y defensas.
+- **Taller** (*Garantía Anulada*): piezas, plagas y sellos de garantía. Tiene insectos dibujados.
 - **Órganos** (*Contagio Cero*): órganos, virus y medicinas.
 
 Un solo código con React Native y Expo. La versión principal es la web, que se instala desde el navegador y funciona sin conexión; el mismo proyecto puede generar las apps para iPhone y Android.
@@ -41,7 +42,7 @@ docs/          Diseños y planes
 Diagramas/     Diagrama de clases original
 ```
 
-Para añadir un tema: sus textos van en `src/game/skins.ts`, sus colores en `src/ui/theme.ts` y sus iconos en `src/ui/Glyph.tsx`.
+Para añadir un tema: sus textos van en `src/game/skins.ts`, sus colores en `src/ui/theme.ts` y sus dibujos, movimiento y sonidos en su propia carpeta dentro de `src/ui/`, registrada en `src/ui/pieces.ts`.
 
 ## Las dos versiones
 

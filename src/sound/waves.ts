@@ -1,6 +1,6 @@
-/** Five short, dry sounds, made here: nothing to download, and nobody else's. */
-export type Sound = 'shutter' | 'bar' | 'drop' | 'turn' | 'train';
-export const SOUNDS: readonly Sound[] = ['shutter', 'bar', 'drop', 'turn', 'train'];
+/** Short, dry sounds, made here: nothing to download, and nobody else's. The last five are the workshop's. */
+export const SOUNDS = ['shutter', 'bar', 'drop', 'turn', 'train', 'legs', 'stamp', 'rip', 'bell', 'thud'] as const;
+export type Sound = (typeof SOUNDS)[number];
 
 /** Adds to the wave, from second `at`, what `voice` gives for each second since then. */
 type Mix = (at: number, length: number, voice: (t: number) => number) => void;
@@ -42,6 +42,57 @@ const RECIPES: Record<Sound, { seconds: number; peak: number; make: (mix: Mix, n
     peak: 0.4,
     make(mix) {
       mix(0, 0.4, (t) => Math.min(1, t / 0.003) * (ring(560, 0.075)(t) + 0.35 * ring(1540, 0.03)(t)));
+    },
+  },
+  // Many small legs on paper, in a hurry.
+  legs: {
+    seconds: 0.32,
+    peak: 0.4,
+    make(mix, noise) {
+      for (let i = 0; i < 9; i++) {
+        const at = 0.01 + i * 0.03 + (i % 3) * 0.006;
+        mix(at, 0.025, (t) => (0.5 + 0.06 * i) * (0.6 * noise() * Math.exp(-t / 0.002) + ring(i % 2 ? 2300 : 2900, 0.004)(t)));
+      }
+    },
+  },
+  // A rubber stamp on a counter.
+  stamp: {
+    seconds: 0.22,
+    peak: 0.5,
+    make(mix, noise) {
+      mix(0, 0.2, (t) => Math.min(1, t / 0.002) * (ring(210, 0.03)(t) + 0.7 * ring(480, 0.018)(t) + 0.4 * noise() * Math.exp(-t / 0.006)));
+    },
+  },
+  // Paper giving way, faster and faster.
+  rip: {
+    seconds: 0.34,
+    peak: 0.45,
+    make(mix, noise) {
+      let last = 0;
+      mix(0, 0.32, (t) => {
+        const now = noise();
+        const bright = now - last;
+        last = now;
+        const teeth = 0.45 + 0.55 * Math.abs(Math.sin(2 * Math.PI * (38 * t + 70 * t * t)));
+        return bright * teeth * Math.min(1, t / 0.02) * Math.max(0, 1 - t / 0.32) ** 0.6;
+      });
+    },
+  },
+  // The bell on the counter.
+  bell: {
+    seconds: 0.9,
+    peak: 0.35,
+    make(mix) {
+      mix(0, 0.9, (t) => Math.min(1, t / 0.002) * (ring(1568, 0.22)(t) + 0.5 * ring(3140, 0.1)(t) + 0.25 * ring(4290, 0.05)(t)));
+    },
+  },
+  // The last stamp, with all the weight of the arm, and the counter answering.
+  thud: {
+    seconds: 0.6,
+    peak: 0.7,
+    make(mix, noise) {
+      mix(0, 0.5, (t) => Math.min(1, t / 0.002) * (ring(120, 0.08)(t) + 0.8 * ring(340, 0.04)(t) + 0.5 * noise() * Math.exp(-t / 0.012)));
+      mix(0.09, 0.4, (t) => 0.25 * ring(260, 0.06)(t));
     },
   },
   // Wheels over the joints of the track, slower and slower.

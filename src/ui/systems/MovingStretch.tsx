@@ -1,23 +1,18 @@
 import type { ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import type { Module } from '../../engine/types.ts';
-import type { Effect, PlayRecord } from '../../game/record.ts';
-import type { Phase } from '../../game/useGame.ts';
+import type { Effect } from '../../game/record.ts';
 import { useOnce } from '../motion.ts';
+import { effectNow, type Motion } from '../timing.ts';
 import { Empty, malwareColor, Stretch, type SlidingBar } from './Band.tsx';
 import { MOVES, STAGGER } from './timing.ts';
-
-export type Motion = { readonly record: PlayRecord; readonly phase: Phase };
 
 type Props = { module: Module; height: number };
 
 /** A stretch of the band, with whatever is happening to it right now. */
 export function MovingStretch({ module, width, height, motion }: Props & { width: number; motion: Motion | null }) {
-  const effect = motion?.record.effects.find((e) => e.module === module.id);
-  // What goes away does it on the table as it was; the rest, on the table as it is.
-  const goes = effect?.type === 'destroy' || effect?.type === 'move';
-  const now = effect && (motion?.phase === 'leaving' ? goes : motion?.phase === 'arriving' && effect.type !== 'destroy');
-  if (!now) return <Still module={module} height={height} />;
+  const effect = effectNow(motion, module.id);
+  if (!effect) return <Still module={module} height={height} />;
   const leaving = motion?.phase === 'leaving';
   return (
     <Moving

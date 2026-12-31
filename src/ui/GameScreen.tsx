@@ -38,7 +38,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const reducedMotion = useReducedMotion();
   const [selection, setSelection] = useState<Selection>(NOTHING);
   const [helpVisible, setHelpVisible] = useState(false);
-  const { game, notes, changed, record, phase, told, act, skip, canPlay } = useGame(initial, skin, {
+  const { game, notes, changed, broken, record, phase, told, act, skip, canPlay } = useGame(initial, skin, {
     timing,
     reducedMotion,
     held: helpVisible,
@@ -68,7 +68,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     if (record) setNews(told);
   }, [record, told]);
   const lost = over && game.winner !== HUMAN ? shortfall(me.system, skin) : '';
-  const result = !over ? '' : game.winner === HUMAN ? skin.won : `Ganó ${game.players[game.winner!]!.name}. ${lost}`;
+  const result = !over ? '' : game.winner === HUMAN ? skin.won : `${skin.rivalWon.join(game.players[game.winner!]!.name)}. ${lost}`;
   useEffect(() => {
     if (result && Platform.OS !== 'web') setNews(result);
   }, [result]);
@@ -78,18 +78,18 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   useEffect(() => {
     if (!record) return;
     if (phase === 'leaving' && isAttack(record)) buzz(40);
-    for (const cue of cuesOf(record, phase, reducedMotion ? 0 : sound.stagger)) play(cue.sound, cue.at);
+    for (const cue of cuesOf(record, phase, sound, reducedMotion)) play(cue.sound, cue.at);
   }, [record, phase]);
   useEffect(() => {
     if (!over) return;
-    // The long one goes with a train that runs.
-    play(reducedMotion ? 'turn' : sound.end);
+    if (reducedMotion) play(sound.stillEnd);
+    else play(sound.end.sound, sound.end.at);
     buzz(200);
   }, [over]);
   // Not when the game opens: the person has just come in.
   const opened = useRef(false);
   useEffect(() => {
-    if (canPlay && opened.current) play('turn');
+    if (canPlay && opened.current) play(sound.turn);
     opened.current = true;
   }, [canPlay]);
 
@@ -206,6 +206,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
           phase={phase}
           told={told}
           changed={changed}
+          broken={broken}
           step={step}
           selectedCard={selectedCard}
           proposal={targeting.action ? describe(targeting.action, game, HUMAN, skin, true) : ''}

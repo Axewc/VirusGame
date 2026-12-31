@@ -54,8 +54,8 @@ function subscribe(listener: () => void) {
 
 export const useSound = (): boolean => useSyncExternalStore(subscribe, () => on);
 
-/** Turning it on is heard at once: that is how one knows it works. */
-export function setSound(next: boolean): void {
+/** Turning it on is heard at once, with `sample`: that is how one knows it works. */
+export function setSound(next: boolean, sample: Sound): void {
   change(next);
   void saveSound(next);
   if (!next) return hush();
@@ -63,7 +63,7 @@ export function setSound(next: boolean): void {
   askedAt = asked;
   // An iPhone may take its time, and then it would be a turn sound out of place.
   void wake().then(() => {
-    if (askedAt === asked && Date.now() - asked < 500) play('turn');
+    if (askedAt === asked && Date.now() - asked < 500) play(sample);
   });
 }
 
