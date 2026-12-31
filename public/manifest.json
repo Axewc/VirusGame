@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Cyber Systems",
+  "short_name": "Cyber Systems",
+  "description": "Juego de cartas: completa tu línea de cuatro módulos antes de que te la infecten.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#E9ECEE",
+  "theme_color": "#E9ECEE",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}

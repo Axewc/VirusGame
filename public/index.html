@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Juego de cartas: completa tu línea de cuatro módulos antes de que te la infecten." />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#E9ECEE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15181B" media="(prefers-color-scheme: dark)" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background: #e9ecee;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background: #15181b;
+        }
+      }
+      /* The app scrolls by itself, and must not bounce or refresh when dragged, like a native one. */
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <script>
+      // Only the exported site has a service worker: the dev server must never be cached.
+      if ('serviceWorker' in navigator) {
+        addEventListener('load', async () => {
+          const response = await fetch('/sw.js', { method: 'HEAD' }).catch(() => null);
+          if (response?.headers.get('content-type')?.includes('javascript')) navigator.serviceWorker.register('/sw.js');
+        });
+      }
+    </script>
+  </head>
+
+  <body>
+    <noscript>Activa JavaScript para jugar.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

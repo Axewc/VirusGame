@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Action, GameState } from '../engine/types.ts';
 import { decide } from '../engine/bot.ts';
 import { newGame, play } from '../engine/game.ts';
+import { validate } from '../engine/rules.ts';
 import { saveSession } from './storage.ts';
 import { describe } from './text.ts';
 
@@ -21,7 +22,10 @@ export function newSession(bots: number): Session {
   return { game: newGame(names, Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)), notes: names.map(() => '') };
 }
 
-function advance({ game, notes }: Session, action: Action): Session {
+function advance(session: Session, action: Action): Session {
+  const { game, notes } = session;
+  // A quick double tap can repeat an action whose turn has passed.
+  if (validate(action, game) !== null) return session;
   const note = describe(action, game, HUMAN);
   return { game: play(action, game), notes: notes.map((old, player) => (player === game.current ? note : old)) };
 }

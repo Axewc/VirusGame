@@ -1,0 +1,185 @@
+import { memo, type ReactNode } from 'react';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import type { Card, Color, Operation } from '../engine/types.ts';
+import { SIGN } from './theme.ts';
+
+// Every glyph is drawn on a 48 × 48 grid with heavy, rounded shapes, like a station sign.
+
+function ModuleShape({ color, ink, fill }: { color: Color; ink: string; fill: string }): ReactNode {
+  switch (color) {
+    case 'blue': // cloud
+      return <Path fill={ink} d="M14 37a9 9 0 0 1-1.6-17.9A12.5 12.5 0 0 1 36 17.6 9.8 9.8 0 0 1 35 37Z" />;
+    case 'red': // processor
+      return (
+        <>
+          <Path
+            stroke={ink}
+            strokeWidth={4}
+            strokeLinecap="round"
+            d="M18 7v34M30 7v34M7 18h34M7 30h34"
+          />
+          <Rect x={11} y={11} width={26} height={26} rx={5} fill={ink} />
+          <Rect x={18.5} y={18.5} width={11} height={11} rx={2} fill={fill} />
+        </>
+      );
+    case 'green': // disk
+      return (
+        <>
+          <Path fill={ink} d="M9 13v22c0 4 6.7 7 15 7s15-3 15-7V13Z" />
+          <Ellipse cx={24} cy={13} rx={15} ry={7} fill={ink} />
+          <Path
+            stroke={fill}
+            strokeWidth={3}
+            fill="none"
+            d="M9 14c0 4 6.7 7 15 7s15-3 15-7M9 25c0 4 6.7 7 15 7s15-3 15-7"
+          />
+        </>
+      );
+    case 'yellow': // power
+      return <Path fill={ink} stroke={ink} strokeWidth={3} strokeLinejoin="round" d="M27 6 11 27h11l-2 15 17-22H25Z" />;
+    case 'wild': // four pieces that make a whole
+      return (
+        <G rotation={45} origin="24, 24">
+          <Rect x={9.5} y={9.5} width={13} height={13} rx={3.5} fill={ink} />
+          <Rect x={25.5} y={9.5} width={13} height={13} rx={3.5} fill={ink} />
+          <Rect x={9.5} y={25.5} width={13} height={13} rx={3.5} fill={ink} />
+          <Rect x={25.5} y={25.5} width={13} height={13} rx={3.5} fill={ink} />
+        </G>
+      );
+  }
+}
+
+/** The module a malware or defense works on, cut out of its glyph: colors never stand alone. */
+function CutOut({ color, ink, fill, y }: { color: Color; ink: string; fill: string; y: number }) {
+  return (
+    <G x={24 - 24 * 0.46} y={y - 24 * 0.46} scale={0.46}>
+      <ModuleShape color={color} ink={fill} fill={ink} />
+    </G>
+  );
+}
+
+function MalwareShape(props: { color: Color; ink: string; fill: string }) {
+  return (
+    <>
+      <Path
+        stroke={props.ink}
+        strokeWidth={3.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        d="M12 19 6 14M10 27H3.5M12 34l-6 6M36 19l6-5M38 27h6.5M36 34l6 6M19 12l-4-7M29 12l4-7"
+      />
+      <Ellipse cx={24} cy={27} rx={14.5} ry={16.5} fill={props.ink} />
+      <CutOut {...props} y={27.5} />
+    </>
+  );
+}
+
+function DefenseShape(props: { color: Color; ink: string; fill: string }) {
+  return (
+    <>
+      <Path
+        fill={props.ink}
+        stroke={props.ink}
+        strokeWidth={3}
+        strokeLinejoin="round"
+        d="M24 5 41 10.5V23c0 10-7 16.5-17 20.5C14 39.5 7 33 7 23V10.5Z"
+      />
+      <CutOut {...props} y={23.5} />
+    </>
+  );
+}
+
+function OperationShape({ operation, ink, fill }: { operation: Operation; ink: string; fill: string }): ReactNode {
+  const line = { stroke: ink, strokeWidth: 5, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
+  switch (operation) {
+    case 'transplant':
+      return <Path {...line} d="M8 17h30M30 8l9 9-9 9M40 32H10M18 23l-9 9 9 9" />;
+    case 'steal': // magnet
+      return (
+        <>
+          <Path stroke={ink} strokeWidth={9} fill="none" d="M13 41V21a11 11 0 0 1 22 0v20" />
+          <Path stroke={fill} strokeWidth={3} d="M7 32h12M29 32h12" />
+        </>
+      );
+    case 'contagion':
+      return (
+        <>
+          <Path {...line} strokeWidth={4} d="M24 25 10 11M24 25l15-11M24 25l1 15" />
+          <Circle cx={24} cy={25} r={8.5} fill={ink} />
+          <Circle cx={9.5} cy={10.5} r={5} fill={ink} />
+          <Circle cx={39} cy={13.5} r={5} fill={ink} />
+          <Circle cx={25} cy={40.5} r={5} fill={ink} />
+        </>
+      );
+    case 'forceDiscard': // power switch
+      return <Path {...line} d="M24 6v17M14 13a16 16 0 1 0 20 0" />;
+    case 'swapSystems': // two whole lines trading places
+      return (
+        <>
+          <Path {...line} strokeWidth={4} d="M9 14h30M9 34h30M24 20v8" />
+          {[9, 24, 39].flatMap((x) => [14, 34].map((y) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={5} fill={ink} />))}
+        </>
+      );
+  }
+}
+
+type Props = { size: number; color?: string } & (
+  | { card: Card }
+  | { module: Color }
+  | { symbol: 'malware' | 'shield' | 'lock' }
+);
+
+/** The icon alone, on whatever is behind it. Decorative: label the element around it. */
+export const Glyph = memo(function Glyph(props: Props) {
+  return (
+    <Svg width={props.size} height={props.size} viewBox="0 0 48 48" aria-hidden>
+      {shape(props)}
+    </Svg>
+  );
+});
+
+function shape(props: Props): ReactNode {
+  if ('module' in props) {
+    const { fill, ink } = SIGN[props.module];
+    return <ModuleShape color={props.module} ink={props.color ?? ink} fill={fill} />;
+  }
+  if ('symbol' in props) {
+    const ink = props.color ?? '#FFFFFF';
+    if (props.symbol === 'shield') {
+      return <Path fill={ink} d="M24 4 42 10v13c0 11-7.5 17-18 22C13.5 40 6 34 6 23V10Z" />;
+    }
+    if (props.symbol === 'lock') {
+      return (
+        <>
+          <Path stroke={ink} strokeWidth={6} fill="none" d="M14 24v-7a10 10 0 0 1 20 0v7" />
+          <Rect x={7} y={21} width={34} height={23} rx={6} fill={ink} />
+        </>
+      );
+    }
+    return (
+      <>
+        <Path
+          stroke={ink}
+          strokeWidth={5}
+          strokeLinecap="round"
+          fill="none"
+          d="M12 18 5 12M10 27H3M12 35l-7 6M36 18l7-6M38 27h7M36 35l7 6"
+        />
+        <Ellipse cx={24} cy={26} rx={13} ry={17} fill={ink} />
+      </>
+    );
+  }
+  const { card } = props;
+  const { fill, ink } = card.kind === 'operation' ? SIGN.operation : SIGN[card.color];
+  switch (card.kind) {
+    case 'module':
+      return <ModuleShape color={card.color} ink={ink} fill={fill} />;
+    case 'malware':
+      return <MalwareShape color={card.color} ink={ink} fill={fill} />;
+    case 'defense':
+      return <DefenseShape color={card.color} ink={ink} fill={fill} />;
+    case 'operation':
+      return <OperationShape operation={card.operation} ink={ink} fill={fill} />;
+  }
+}
