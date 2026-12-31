@@ -13,17 +13,39 @@ let package = Package(
         .library(
             name: "CyberSystems",
             targets: ["CyberSystems"]
+        ),
+        .executable(
+            name: "cyber-systems",
+            targets: ["CyberSystemsCLI"]
         )
     ],
     targets: [
         .target(
             name: "CyberSystems",
-            path: "Sources"
+            path: "Sources",
+            exclude: [
+                "Core/Bots/README.md",
+                "Core/Engine/README.md",
+                "Core/Models/README.md",
+                "Core/Rules/README.md",
+                "UI/Components/README.md",
+                "UI/Views/README.md"
+            ]
+        ),
+        .executableTarget(
+            name: "CyberSystemsCLI",
+            dependencies: ["CyberSystems"],
+            path: "CLI"
         ),
         .testTarget(
             name: "CyberSystemsTests",
             dependencies: [ "CyberSystems"],
             path: "Tests/CyberSystemsTests"
+        ),
+        .testTarget(
+            name: "CyberSystemsCLITests",
+            dependencies: ["CyberSystemsCLI", "CyberSystems"],
+            path: "Tests/CyberSystemsCLITests"
         )
     ]
 )

@@ -84,7 +84,7 @@ This project implements the **Model-View-ViewModel (MVVM)** architectural patter
 | **Platform** | iOS | 17.0+ | Primary deployment target |
 | **Platform** | macOS | 14.0+ | Development and CLI testing |
 | **Build System** | Swift Package Manager | 5.9+ | Dependency management and builds |
-| **Testing** | XCTest | Built-in | Unit testing framework |
+| **Testing** | Swift Testing | Built-in | Unit testing framework |
 
 ### Native Frameworks Used
 
@@ -109,6 +109,8 @@ This project intentionally avoids external dependencies to:
 ---
 
 ## Core Components
+
+> The Models, Rules, Engine and Bots layers are implemented. The snippets below are the original sketches; where they differ, the code in `Sources/Core/` and the [engine design](docs/superpowers/specs/2026-12-30-motor-juego-design.md) are authoritative.
 
 ### 1. Model Layer (`Sources/Core/Models/`)
 
@@ -471,7 +473,6 @@ Package.swift                 # SPM configuration, iOS 17+ / macOS 14+
 
 ```
 Sources/
-├── CyberSystems.swift        # Module entry point (placeholder)
 ├── Core/                     # Business logic (platform-agnostic)
 │   ├── Models/              # Data structures
 │   ├── Rules/               # Game logic
@@ -537,33 +538,15 @@ UI → Engine → Rules → Models
 
 ### Current Status (Early Development)
 
-The project is currently in **Phase 0** (project setup) with only placeholder code. All game functionality is planned but not yet implemented.
+The models, rules, game engine, bots and a terminal game are implemented and tested. The SwiftUI interface is not.
 
 ### Known Limitations
 
-#### 1. **No Actual Game Implementation Yet**
-- **Issue**: Only project structure and placeholder code exist
-- **Impact**: Cannot play the game yet
-- **Plan**: Implement in phases as outlined in component README files:
-  - Phase 1: Core Models (Card, Player, GameState)
-  - Phase 2: Rules Engine (validation, resolution)
-  - Phase 3: Game Engine and Bots
-  - Phase 4: SwiftUI UI Layer
-- **Timeline**: See individual component README files in `Sources/Core/` and `Sources/UI/` subdirectories
+#### 1. **No Graphical Interface Yet**
+- **Issue**: The game can only be played in the terminal
+- **Plan**: The SwiftUI layer (Phase 4)
 
-#### 2. **Component README Files Generate Build Warnings**
-- **Issue**: Swift Package Manager warns about unhandled README.md files in component subdirectories (`Sources/Core/Models/`, `Sources/Core/Rules/`, etc.)
-- **Current Warning**:
-  ```
-  found 6 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
-  ```
-- **Impact**: Build warnings (non-breaking)
-- **Solution**: Either:
-  - Declare them as resources in `Package.swift`: `.target(name: "CyberSystems", resources: [.copy("Core/Models/README.md"), ...])`
-  - Move component documentation to a separate `Docs/` directory outside of `Sources/`
-- **Priority**: Low (cosmetic issue, does not affect functionality)
-
-#### 3. **No Persistence Layer**
+#### 2. **No Persistence Layer**
 - **Issue**: No game state saving/loading implemented
 - **Impact**: Games cannot be resumed after closing app
 - **Plan**: Add in Phase 5 using:
@@ -571,14 +554,14 @@ The project is currently in **Phase 0** (project setup) with only placeholder co
   - `SwiftData` or Core Data for complex game history
 - **Priority**: Medium (nice-to-have for MVP)
 
-#### 4. **No Multiplayer Networking**
+#### 3. **No Multiplayer Networking**
 - **Issue**: Only local multiplayer planned initially
 - **Impact**: Cannot play against remote opponents
 - **Plan**: Future enhancement after Phase 4 completion
   - Consider: GameCenter, CloudKit, or custom server
 - **Priority**: Low (post-MVP)
 
-#### 5. **No Sound or Haptics**
+#### 4. **No Sound or Haptics**
 - **Issue**: No audio feedback or haptic effects
 - **Impact**: Less engaging user experience
 - **Plan**: Add in Phase 4-5:
@@ -586,7 +569,7 @@ The project is currently in **Phase 0** (project setup) with only placeholder co
   - UIFeedbackGenerator for haptics
 - **Priority**: Low (polish feature)
 
-#### 6. **Limited Accessibility**
+#### 5. **Limited Accessibility**
 - **Issue**: No VoiceOver support planned yet
 - **Impact**: Not accessible to visually impaired users
 - **Plan**: Add in Phase 4:
@@ -595,7 +578,7 @@ The project is currently in **Phase 0** (project setup) with only placeholder co
   - Dynamic Type support
 - **Priority**: Medium (required for App Store)
 
-#### 7. **No Animations or Transitions**
+#### 6. **No Animations or Transitions**
 - **Issue**: Static UI planned for MVP
 - **Impact**: Less polished user experience
 - **Plan**: Add in Phase 4:
@@ -604,7 +587,7 @@ The project is currently in **Phase 0** (project setup) with only placeholder co
   - Victory celebration animations
 - **Priority**: Medium (enhances UX)
 
-#### 8. **No Error Recovery**
+#### 7. **No Error Recovery**
 - **Issue**: No handling for invalid game states
 - **Impact**: Could crash or deadlock in edge cases
 - **Plan**: Add defensive programming in Phase 2-3:
@@ -663,7 +646,7 @@ The project is currently in **Phase 0** (project setup) with only placeholder co
 - **Priority**: Medium (code quality)
 
 #### 2. **Increase Test Coverage**
-- **Current**: Only placeholder test
+- **Current**: Every rule is tested, plus simulated full games for 2 to 6 players
 - **Target**: 80%+ coverage for Rules and Engine layers
 - **Priority**: High (critical for correctness)
 

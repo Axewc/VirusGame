@@ -2,12 +2,13 @@
 
 Pure data structures for the Cyber Systems game.
 
-## Next to implement (Phase 1):
-- `CardColor.swift` - Enum for card colors (Blue, Red, Green, Yellow, Purple, Neutral)
-- `CardType.swift` - Enum for card types (Module, Malware, Defense, Operation)
-- `Card.swift` - Core card model
-- `Player.swift` - Player model with hand and system/tableau
-- `GameState.swift` - Complete game state container
+## Contents:
+- `CardColor.swift` - Card colors; purple is the wildcard
+- `Card.swift` - Card, its kind (module, malware, defense, operation) and the operations
+- `Module.swift` - An installed module and its status
+- `Player.swift` - Player with hand and system
+- `GameState.swift` - Complete game state
+- `SeededGenerator.swift` - Reproducible randomness for shuffles
 
 ## Rules:
 - No game logic in models

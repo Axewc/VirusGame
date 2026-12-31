@@ -52,7 +52,6 @@ VirusGame/
 │   ├── VirusClases.drawio.xml             # Editable diagram source
 │   └── VirusClases.svg                    # Class diagram visualization
 ├── Sources/
-│   ├── CyberSystems.swift                 # Main module entry point
 │   ├── Core/
 │   │   ├── Models/                        # Data structures (Card, Player, GameState)
 │   │   ├── Rules/                         # Game rule logic (validation, resolution)
@@ -61,8 +60,10 @@ VirusGame/
 │   └── UI/
 │       ├── Views/                         # SwiftUI game screens
 │       └── Components/                    # Reusable UI components
+├── CLI/                                   # Terminal game
 └── Tests/
-    └── CyberSystemsTests/                 # Unit tests
+    ├── CyberSystemsTests/                 # Models, rules, engine and bots
+    └── CyberSystemsCLITests/              # Terminal game
 ```
 
 ## 🚀 Getting Started
@@ -81,6 +82,13 @@ cd VirusGame
 ```bash
 swift build
 ```
+
+### Play in the Terminal
+```bash
+swift run cyber-systems --bots 2
+```
+
+Add `--seed N` to repeat the same deal.
 
 ### Run Tests
 ```bash
@@ -117,11 +125,11 @@ This project is currently in **early development phase**. The codebase includes:
 - Project structure and Swift Package setup
 - Architecture planning and documentation
 - Core directory organization
+- Phase 1: Core Models (Card, Module, Player, GameState)
+- Phase 2: Game Rules Engine, with all the VIRUS! rules ([design](docs/superpowers/specs/2026-12-30-motor-juego-design.md))
+- Phase 3: Bots and a playable terminal game (in Spanish)
 
 🚧 **In Progress:**
-- Phase 1: Core Models (Card, Player, GameState)
-- Phase 2: Game Rules Engine
-- Phase 3: AI Bot Implementation
 - Phase 4: SwiftUI Interface
 
 📅 **Planned:**
@@ -132,7 +140,7 @@ This project is currently in **early development phase**. The codebase includes:
 
 ## 🧪 Testing
 
-The project uses **XCTest** for unit testing. Tests are located in the `Tests/` directory and follow these principles:
+The project uses **Swift Testing** for unit testing, which runs with the Command Line Tools alone (no Xcode needed). Tests are located in the `Tests/` directory and follow these principles:
 
 - Pure function testing for game rules (deterministic, no side effects)
 - Model validation tests
@@ -146,7 +154,7 @@ Currently, this project has **no external dependencies**. It uses only native fr
 - **Foundation** — Core Swift functionality
 - **SwiftUI** — User interface (iOS/macOS)
 - **Combine** — Reactive state management (future use)
-- **XCTest** — Testing framework
+- **Swift Testing** — Testing framework
 
 External dependencies will be managed via Swift Package Manager if added in future phases.
 

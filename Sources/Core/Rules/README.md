@@ -2,11 +2,12 @@
 
 Pure, deterministic, testable game rule logic.
 
-## To implement (Phase 2):
-- `DeckGenerator.swift` - Initialize game deck with proper card distribution
-- `MoveValidator.swift` - Validate legal moves
-- `ActionResolver.swift` - Resolve card actions (infect, defend, etc.)
-- `WinConditionChecker.swift` - Detect victory conditions
+## Contents:
+- `DeckGenerator.swift` - The 68-card deck
+- `MoveValidator.swift` - Decides whether an action is legal, and why not
+- `ActionResolver.swift` - Applies an action's effect
+- `LegalMoves.swift` - Lists every legal action
+- `WinConditionChecker.swift` - Detects victory
 
 ## Requirements:
 - Must be pure functions (no side effects)
