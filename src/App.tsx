@@ -1,40 +1,68 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { loadSession } from './game/storage.ts';
-import { newSession, type Session } from './game/useGame.ts';
+import { SKINS, type SkinId } from './game/skins.ts';
+import { loadSession, loadSkin, saveSkin } from './game/storage.ts';
+import { dress, newSession, type Session } from './game/useGame.ts';
 import { GameScreen } from './ui/GameScreen.tsx';
 import { HomeScreen } from './ui/HomeScreen.tsx';
+import { SkinContext, useSkin } from './ui/skin.ts';
 import { usePalette } from './ui/theme.ts';
 
-type Screen = { name: 'loading' } | { name: 'home'; saved: Session | null } | { name: 'game'; id: number; session: Session };
+type Screen = { name: 'home'; saved: Session | null } | { name: 'game'; id: number; session: Session };
 
 export function App() {
+  const [skin, setSkin] = useState<SkinId | null>(null);
+  useEffect(() => void loadSkin().then(setSkin), []);
+
+  const change = (next: SkinId) => {
+    setSkin(next);
+    void saveSkin(next);
+  };
+  return <SafeAreaProvider>{skin && <SkinContext value={SKINS[skin]}><Screens onSkin={change} /></SkinContext>}</SafeAreaProvider>;
+}
+
+function Screens({ onSkin }: { onSkin: (skin: SkinId) => void }) {
   const palette = usePalette();
-  const [screen, setScreen] = useState<Screen>({ name: 'loading' });
+  const skin = useSkin();
+  const [screen, setScreen] = useState<Screen | null>(null);
 
   const goHome = () => void loadSession().then((saved) => setScreen({ name: 'home', saved }));
   useEffect(goHome, []);
 
+  // The page around the app: the tab's title, and the color behind notches and browser bars.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.title = skin.title;
+    document.documentElement.style.background = document.body.style.background = palette.background;
+    for (const meta of document.querySelectorAll('meta[name=theme-color]')) {
+      meta.setAttribute('content', palette.background);
+    }
+  }, [skin, palette]);
+
   const start = (session: Session) => setScreen({ name: 'game', id: Date.now(), session });
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]}>
       <StatusBar style="auto" />
-      <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]}>
-        {screen.name === 'home' && (
-          <HomeScreen
-            canResume={screen.saved !== null}
-            onResume={() => screen.saved && start(screen.saved)}
-            onStart={(bots) => start(newSession(bots))}
-          />
-        )}
-        {screen.name === 'game' && (
-          <GameScreen key={screen.id} initial={screen.session} onExit={goHome} onRestart={(bots) => start(newSession(bots))} />
-        )}
-      </SafeAreaView>
-    </SafeAreaProvider>
+      {screen?.name === 'home' && (
+        <HomeScreen
+          canResume={screen.saved !== null}
+          onResume={() => screen.saved && start(dress(screen.saved, skin))}
+          onStart={(bots) => start(newSession(bots, skin))}
+          onSkin={onSkin}
+        />
+      )}
+      {screen?.name === 'game' && (
+        <GameScreen
+          key={screen.id}
+          initial={screen.session}
+          onExit={goHome}
+          onRestart={(bots) => start(newSession(bots, skin))}
+        />
+      )}
+    </SafeAreaView>
   );
 }
 

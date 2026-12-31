@@ -1,6 +1,11 @@
 # Cyber Systems
 
-Juego de cartas inspirado en la mecánica de «VIRUS!», con tema de ciberseguridad e iconos al estilo del metro de la Ciudad de México. Completa tu línea de cuatro módulos antes de que tus rivales te la infecten.
+Juego de cartas inspirado en la mecánica de «VIRUS!», con iconos propios al estilo del metro de la Ciudad de México. Completa cuatro colores antes de que tus rivales te los infecten.
+
+Se juega con dos temas, que se eligen al inicio y comparten reglas y partida guardada:
+
+- **Sistemas** (*Cyber Systems*): módulos, malware y defensas.
+- **Órganos** (*Contagio Cero*): órganos, virus y medicinas.
 
 Un solo código con React Native y Expo. La versión principal es la web, que se instala desde el navegador y funciona sin conexión; el mismo proyecto puede generar las apps para iPhone y Android.
 
@@ -35,6 +40,8 @@ swift/         Versión nativa en Swift: motor, bots y juego de terminal
 docs/          Diseños y planes
 Diagramas/     Diagrama de clases original
 ```
+
+Para añadir un tema: sus textos van en `src/game/skins.ts`, sus colores en `src/ui/theme.ts` y sus iconos en `src/ui/Glyph.tsx`.
 
 ## Las dos versiones
 

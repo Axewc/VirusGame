@@ -23,3 +23,19 @@
 
 - El service worker guarda todos los archivos. La página se pide siempre primero a la red, así nadie se queda en una versión vieja.
 - La partida se guarda en el dispositivo en cada turno.
+
+## Temas
+
+- Un tema cambia nombres, iconos, paleta y forma de las fichas (cuadradas o redondas). Las reglas no cambian.
+- «Órganos» es original: no usa nombres de cartas, ilustraciones ni marca del juego comercial.
+- Se puede cambiar de tema con una partida a medias.
+
+## Accesibilidad y tamaños
+
+Criterios: WCAG 2.2 AA y las guías de Modern Web Guidance.
+
+- Zonas táctiles de 44 px o más. A 320 px de ancho, las fichas de los rivales bajan a 37 px (el mínimo AA es 24).
+- El texto sigue el tamaño elegido en el sistema (`rem`). Con texto muy grande o poca altura, toda la mesa se desplaza como una página.
+- Teléfono en horizontal: rivales a la izquierda, tu juego a la derecha.
+- Solo es botón lo que se puede elegir en ese momento. Lo demás se atenúa.
+- Tras cada jugada el foco vuelve a la mano, y se anuncia lo que hizo cada jugador.

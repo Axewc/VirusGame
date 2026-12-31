@@ -1,62 +1,76 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Color } from '../engine/types.ts';
+import { SKIN_IDS, SKINS, type SkinId } from '../game/skins.ts';
 import { MAX_BOTS } from '../game/useGame.ts';
 import { useInstall } from '../install/useInstall';
 import { Button } from './Button.tsx';
+import { Choice } from './Choice.tsx';
 import { Glyph } from './Glyph.tsx';
 import { HelpSheet } from './HelpSheet.tsx';
-import { SIGN, usePalette } from './theme.ts';
+import { SkinContext, useSkin } from './skin.ts';
+import { keepColors, rem, ROUNDNESS, SIGN, usePalette } from './theme.ts';
 
 const LINE: Color[] = ['blue', 'red', 'green', 'yellow'];
 
-type Props = { canResume: boolean; onResume: () => void; onStart: (bots: number) => void };
+type Props = {
+  canResume: boolean;
+  onResume: () => void;
+  onStart: (bots: number) => void;
+  onSkin: (skin: SkinId) => void;
+};
 
-export function HomeScreen({ canResume, onResume, onStart }: Props) {
+export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
   const palette = usePalette();
+  const skin = useSkin();
   const [bots, setBots] = useState(2);
   const [helpVisible, setHelpVisible] = useState(false);
   const install = useInstall();
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView role="main" contentContainerStyle={styles.content}>
       <View aria-hidden style={styles.line}>
         <View style={[styles.track, { backgroundColor: palette.accent }]} />
         {LINE.map((color) => (
-          <View key={color} style={[styles.station, { backgroundColor: SIGN[color].fill }]}>
-            <Glyph module={color} size={38} />
-          </View>
+          <Sign key={color} color={color} size={60} skin={skin.id} />
         ))}
       </View>
       <View style={styles.intro}>
-        <Text role="heading" style={[styles.title, { color: palette.text }]}>
-          Cyber Systems
+        <Text role="heading" aria-level={1} style={[styles.title, { color: palette.text }]}>
+          {skin.title}
         </Text>
-        <Text style={[styles.lead, { color: palette.muted }]}>
-          Completa tu línea de cuatro módulos antes de que te la infecten.
-        </Text>
+        <Text style={[styles.lead, { color: palette.muted }]}>{skin.lead}</Text>
       </View>
 
-      <View style={styles.rivals}>
-        <Text style={[styles.label, { color: palette.text }]}>Rivales</Text>
-        <View role="radiogroup" aria-label="Rivales" style={styles.choices}>
-          {Array.from({ length: MAX_BOTS }, (_, i) => i + 1).map((count) => {
-            const chosen = count === bots;
-            return (
-              <Pressable
-                key={count}
-                role="radio"
-                aria-checked={chosen}
-                aria-label={count === 1 ? '1 rival' : `${count} rivales`}
-                onPress={() => setBots(count)}
-                style={[styles.choice, { backgroundColor: chosen ? palette.text : palette.surface }]}
-              >
-                <Text style={[styles.choiceText, { color: chosen ? palette.background : palette.text }]}>{count}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <Choice
+        label="Tema"
+        value={skin.id}
+        onChange={onSkin}
+        options={SKIN_IDS.map((id) => ({
+          value: id,
+          label: SKINS[id].name,
+          content: (
+            <View style={styles.skin}>
+              <View aria-hidden style={styles.sample}>
+                {LINE.slice(0, 3).map((color) => (
+                  <Sign key={color} color={color} size={30} skin={id} />
+                ))}
+              </View>
+              <Text style={[styles.skinName, { color: palette.text }]}>{SKINS[id].name}</Text>
+            </View>
+          ),
+        }))}
+      />
+      <Choice
+        label="Rivales"
+        value={bots}
+        onChange={setBots}
+        options={Array.from({ length: MAX_BOTS }, (_, i) => ({
+          value: i + 1,
+          label: i === 0 ? '1 rival' : `${i + 1} rivales`,
+          content: <Text style={[styles.count, { color: palette.text }]}>{i + 1}</Text>,
+        }))}
+      />
 
       <View style={styles.actions}>
         {canResume && <Button label="Continuar partida" onPress={onResume} />}
@@ -70,19 +84,34 @@ export function HomeScreen({ canResume, onResume, onStart }: Props) {
   );
 }
 
+function Sign({ color, size, skin }: { color: Color; size: number; skin: SkinId }) {
+  return (
+    <SkinContext value={SKINS[skin]}>
+      <View
+        {...keepColors}
+        style={[
+          styles.sign,
+          { width: size, height: size, borderRadius: size * ROUNDNESS[skin], backgroundColor: SIGN[color].fill },
+        ]}
+      >
+        <Glyph module={color} size={size * 0.64} />
+      </View>
+    </SkinContext>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 32, width: '100%', maxWidth: 460, alignSelf: 'center' },
+  content: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 28, width: '100%', maxWidth: 460, alignSelf: 'center' },
   line: { flexDirection: 'row', justifyContent: 'space-between' },
   track: { position: 'absolute', left: 30, right: 30, top: 26, height: 8 },
-  station: { width: 60, height: 60, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  sign: { alignItems: 'center', justifyContent: 'center' },
   intro: { gap: 8 },
-  title: { fontSize: 40, lineHeight: 44, fontWeight: '800', letterSpacing: -0.8 },
-  lead: { fontSize: 18, lineHeight: 26 },
-  rivals: { gap: 10 },
-  label: { fontSize: 17, fontWeight: '700' },
-  choices: { flexDirection: 'row', gap: 8 },
-  choice: { flex: 1, height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  choiceText: { fontSize: 19, fontWeight: '700', userSelect: 'none' },
+  title: { fontSize: rem(40), lineHeight: rem(44), fontWeight: '800', letterSpacing: -0.8 },
+  lead: { fontSize: rem(18), lineHeight: rem(26) },
+  skin: { alignItems: 'center', gap: 8, paddingVertical: 6 },
+  sample: { flexDirection: 'row', gap: 5 },
+  skinName: { fontSize: rem(16), fontWeight: '700', userSelect: 'none' },
+  count: { fontSize: rem(19), fontWeight: '700', userSelect: 'none' },
   actions: { gap: 12 },
-  hint: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  hint: { fontSize: rem(15), lineHeight: rem(22), textAlign: 'center' },
 });

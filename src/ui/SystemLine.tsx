@@ -5,7 +5,8 @@ import type { Target } from '../game/targeting.ts';
 import { moduleLabel } from '../game/text.ts';
 import { Glyph } from './Glyph.tsx';
 import { usePulse } from './motion.ts';
-import { SIGN, usePalette, type Palette } from './theme.ts';
+import { useSkin } from './skin.ts';
+import { keepColors, ROUNDNESS, SIGN, usePalette, type Palette } from './theme.ts';
 
 type Props = {
   system: readonly Module[];
@@ -21,9 +22,11 @@ type Props = {
 export function SystemLine({ system, owner, size, options, picked, reducedMotion, onPick }: Props) {
   const palette = usePalette();
   const empty = Math.max(0, MODULES_TO_WIN - system.length);
+  const edge = `${50 / (system.length + empty)}%` as const;
+  const choosing = [...options].some((option) => option.startsWith('module:'));
   return (
     <View style={styles.line}>
-      <View style={[styles.track, { top: size / 2 - 3, left: size / 2, right: size / 2, backgroundColor: palette.track }]} />
+      <View style={[styles.track, { left: edge, right: edge, backgroundColor: palette.track }]} />
       {system.map((module) => {
         const target: Target = `module:${module.id}`;
         return (
@@ -34,6 +37,7 @@ export function SystemLine({ system, owner, size, options, picked, reducedMotion
             size={size}
             available={options.has(target)}
             picked={picked.includes(target)}
+            dimmed={choosing && !options.has(target) && !picked.includes(target)}
             reducedMotion={reducedMotion}
             palette={palette}
             onPress={() => onPick(target)}
@@ -41,7 +45,7 @@ export function SystemLine({ system, owner, size, options, picked, reducedMotion
         );
       })}
       {Array.from({ length: empty }, (_, i) => (
-        <View key={`empty-${i}`} style={[styles.slot, { width: size, height: size }]}>
+        <View key={`empty-${i}`} style={[styles.slot, { minHeight: size }]}>
           <View
             style={{
               width: size * 0.42,
@@ -64,35 +68,34 @@ type StationProps = {
   size: number;
   available: boolean;
   picked: boolean;
+  dimmed: boolean;
   reducedMotion: boolean;
   palette: Palette;
   onPress: () => void;
 };
 
-function Station({ module, owner, size, available, picked, reducedMotion, palette, onPress }: StationProps) {
+function Station({ module, owner, size, available, picked, dimmed, reducedMotion, palette, onPress }: StationProps) {
   const pulse = usePulse(module.status, reducedMotion);
+  const skin = useSkin();
   const { fill } = SIGN[module.color];
+  const label = `${moduleLabel(module, skin)}, de ${owner}`;
   const infected = module.status === 'infected';
   const symbol = ({ healthy: null, infected: 'malware', protected: 'shield', immunized: 'lock' } as const)[module.status];
   const badge = size * 0.4;
 
-  return (
-    <Pressable
-      role="button"
-      aria-label={`${moduleLabel(module)}, de ${owner}`}
-      aria-disabled={!available}
-      disabled={!available}
-      hitSlop={6}
-      onPress={onPress}
-    >
-      <Animated.View style={{ transform: [{ scale: pulse }] }}>
+  const radius = size * ROUNDNESS[skin.id];
+  const sign = (
+    // The solid back keeps the line from showing through a dimmed station.
+    <View style={{ backgroundColor: palette.surface, borderRadius: radius }}>
+      <Animated.View style={{ opacity: dimmed ? 0.35 : 1, transform: [{ scale: pulse }] }}>
         <View
+          {...keepColors}
           style={[
             styles.station,
             {
               width: size,
               height: size,
-              borderRadius: size * 0.24,
+              borderRadius: radius,
               backgroundColor: infected ? palette.surface : fill,
               borderColor: fill,
               borderWidth: infected ? 4 : 0,
@@ -105,6 +108,7 @@ function Station({ module, owner, size, available, picked, reducedMotion, palett
         </View>
         {symbol && (
           <View
+            {...keepColors}
             style={[
               styles.badge,
               {
@@ -122,14 +126,29 @@ function Station({ module, owner, size, available, picked, reducedMotion, palett
           </View>
         )}
       </Animated.View>
+    </View>
+  );
+
+  // Only what can be chosen right now is a button. The whole slot takes the tap, not just the sign.
+  const style = [styles.slot, { minHeight: Math.max(44, size) }];
+  if (!available) {
+    return (
+      <View role="img" aria-label={label} style={style}>
+        {sign}
+      </View>
+    );
+  }
+  return (
+    <Pressable role="button" aria-label={label} onPress={onPress} style={style}>
+      {sign}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', justifyContent: 'space-between' },
+  line: { flexDirection: 'row', alignItems: 'center' },
   track: { position: 'absolute', height: 6, borderRadius: 3 },
-  slot: { alignItems: 'center', justifyContent: 'center' },
+  slot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   station: { alignItems: 'center', justifyContent: 'center', outlineStyle: 'solid', outlineOffset: 2 },
   badge: { position: 'absolute', borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });

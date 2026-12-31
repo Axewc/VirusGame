@@ -4,7 +4,8 @@ import type { Action, GameState } from '../engine/types.ts';
 import { decide } from '../engine/bot.ts';
 import { newGame, play } from '../engine/game.ts';
 import { legalMoves } from '../engine/moves.ts';
-import { describe } from './text.ts';
+import { SKINS } from './skins.ts';
+import { describe as describeIn } from './text.ts';
 import { narrow } from './targeting.ts';
 
 test('one tap decides an attack', () => {
@@ -53,6 +54,8 @@ test('every legal play can be reached by tapping', () => {
 });
 
 test('describes moves from where you sit', () => {
+  const describe = (action: Action, state: GameState, viewer: number) =>
+    describeIn(action, state, viewer, SKINS.systems);
   const module = (id: number, color: 'blue' | 'red') => ({ id, color, status: 'healthy', attached: [] }) as const;
   const state: GameState = {
     players: [
@@ -70,4 +73,12 @@ test('describes moves from where you sit', () => {
   assert.equal(describe({ type: 'attack', card: 0, module: 1 }, theirs, 0), 'Infectó tu Nube');
   assert.equal(describe({ type: 'defend', card: 0, module: 2 }, theirs, 0), 'Protegió su Procesador');
   assert.equal(describe({ type: 'swapSystems', card: 0, player: 0 }, theirs, 0), 'Cambió de sistema contigo');
+  assert.equal(
+    describeIn({ type: 'defend', card: 0, module: 2 }, theirs, 0, SKINS.body),
+    'Vacunó su Corazón',
+  );
+});
+
+test('every skin has a name for each rival', () => {
+  for (const skin of Object.values(SKINS)) assert.equal(new Set(skin.rivals).size, 5);
 });

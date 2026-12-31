@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { usePalette } from './theme.ts';
+import { rem, usePalette } from './theme.ts';
 
 type Props = { label: string; onPress: () => void; kind?: 'primary' | 'secondary'; disabled?: boolean };
 
@@ -25,10 +25,11 @@ export function Button({ label, onPress, kind = 'primary', disabled = false }: P
 const styles = StyleSheet.create({
   button: {
     minHeight: 50,
+    paddingVertical: 10,
     paddingHorizontal: 22,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: 17, fontWeight: '700', textAlign: 'center', userSelect: 'none' },
+  label: { fontSize: rem(17), fontWeight: '700', textAlign: 'center', userSelect: 'none' },
 });
