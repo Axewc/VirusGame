@@ -7,8 +7,9 @@
     "userInterfaceStyle": "automatic",
     "ios": { "supportsTablet": true },
     "android": {
-      "adaptiveIcon": { "backgroundColor": "#23282D", "foregroundImage": "./assets/icon-foreground.png" }
+      "adaptiveIcon": { "backgroundColor": "#F2B81F", "foregroundImage": "./assets/icon-foreground.png" }
     },
-    "web": { "output": "single", "bundler": "metro", "favicon": "./assets/icon.png" }
+    "web": { "output": "single", "bundler": "metro", "favicon": "./assets/icon.png" },
+    "plugins": ["expo-font"]
   }
 }

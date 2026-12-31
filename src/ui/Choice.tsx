@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
-import { rem, usePalette } from './theme.ts';
+import { useSkin } from './skin.ts';
+import { BUTTON, rem, usePalette, useType } from './theme.ts';
 
 type Option<T> = { value: T; label: string; content: ReactNode };
 type Props<T> = { label: string; options: readonly Option<T>[]; value: T; onChange: (value: T) => void };
@@ -10,6 +11,8 @@ const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: 
 /** Pick one of a few. With a keyboard it is a single stop, and the arrows move inside it. */
 export function Choice<T extends string | number>({ label, options, value, onChange }: Props<T>) {
   const palette = usePalette();
+  const type = useType();
+  const { radius } = BUTTON[useSkin().id];
   const buttons = useRef<(ViewInstance | null)[]>([]);
 
   const onKeyDown = (index: number) => (event: { nativeEvent: { key: string }; preventDefault: () => void }) => {
@@ -23,7 +26,7 @@ export function Choice<T extends string | number>({ label, options, value, onCha
 
   return (
     <View style={styles.group}>
-      <Text aria-hidden style={[styles.label, { color: palette.text }]}>
+      <Text aria-hidden style={[styles.label, type.strong, { color: palette.text }]}>
         {label}
       </Text>
       <View role="radiogroup" aria-label={label} style={styles.options}>
@@ -43,7 +46,8 @@ export function Choice<T extends string | number>({ label, options, value, onCha
               {...{ onKeyDown: onKeyDown(i) }}
               style={[
                 styles.option,
-                { backgroundColor: palette.surface, borderColor: chosen ? palette.accent : palette.track },
+                { borderRadius: radius },
+                { backgroundColor: palette.surface, borderColor: chosen ? palette.chosen : palette.track },
                 chosen ? styles.chosen : styles.other,
               ]}
             >
@@ -58,9 +62,9 @@ export function Choice<T extends string | number>({ label, options, value, onCha
 
 const styles = StyleSheet.create({
   group: { gap: 10 },
-  label: { fontSize: rem(17), fontWeight: '700' },
+  label: { fontSize: rem(17) },
   options: { flexDirection: 'row', gap: 8 },
-  option: { flex: 1, minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  option: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
   // Same size either way: the thicker border takes the place of the padding.
   chosen: { borderWidth: 4, padding: 4 },
   other: { borderWidth: 1, padding: 7 },

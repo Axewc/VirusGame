@@ -1,49 +1,32 @@
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
-import type { Module } from '../engine/types.ts';
-import { MODULES_TO_WIN } from '../engine/rules.ts';
-import type { Target } from '../game/targeting.ts';
-import { moduleLabel } from '../game/text.ts';
+import { Animated, StyleSheet, View } from 'react-native';
+import { MODULES_TO_WIN } from '../../engine/rules.ts';
+import type { Module } from '../../engine/types.ts';
+import { usePulse } from '../motion.ts';
+import { ModuleSlot, type ModuleState } from '../slots.tsx';
+import type { Picking } from '../table.ts';
+import { keepColors, usePalette } from '../theme.ts';
+import { SIGN } from './colors.ts';
 import { Glyph } from './Glyph.tsx';
-import { usePulse } from './motion.ts';
-import { useSkin } from './skin.ts';
-import { keepColors, ROUNDNESS, SIGN, usePalette, type Palette } from './theme.ts';
 
 type Props = {
   system: readonly Module[];
   owner: string;
   size: number;
-  options: ReadonlySet<Target>;
-  picked: readonly Target[];
+  picking: Picking;
   reducedMotion: boolean;
-  onPick: (target: Target) => void;
 };
 
-/** A player's system drawn as a metro line: each module is a station. */
-export function SystemLine({ system, owner, size, options, picked, reducedMotion, onPick }: Props) {
+/** A player's organs on one line. */
+export function SystemLine({ system, owner, size, picking, reducedMotion }: Props) {
   const palette = usePalette();
   const empty = Math.max(0, MODULES_TO_WIN - system.length);
   const edge = `${50 / (system.length + empty)}%` as const;
-  const choosing = [...options].some((option) => option.startsWith('module:'));
   return (
     <View style={styles.line}>
       <View style={[styles.track, { left: edge, right: edge, backgroundColor: palette.track }]} />
-      {system.map((module) => {
-        const target: Target = `module:${module.id}`;
-        return (
-          <Station
-            key={module.id}
-            module={module}
-            owner={owner}
-            size={size}
-            available={options.has(target)}
-            picked={picked.includes(target)}
-            dimmed={choosing && !options.has(target) && !picked.includes(target)}
-            reducedMotion={reducedMotion}
-            palette={palette}
-            onPress={() => onPick(target)}
-          />
-        );
-      })}
+      {system.map((module) => (
+        <Stop key={module.id} module={module} owner={owner} size={size} picking={picking} reducedMotion={reducedMotion} />
+      ))}
       {Array.from({ length: empty }, (_, i) => (
         <View key={`empty-${i}`} style={[styles.slot, { minHeight: size }]}>
           <View
@@ -62,29 +45,29 @@ export function SystemLine({ system, owner, size, options, picked, reducedMotion
   );
 }
 
-type StationProps = {
-  module: Module;
-  owner: string;
-  size: number;
-  available: boolean;
-  picked: boolean;
-  dimmed: boolean;
-  reducedMotion: boolean;
-  palette: Palette;
-  onPress: () => void;
-};
+type StopProps = Omit<Props, 'system'> & { module: Module };
 
-function Station({ module, owner, size, available, picked, dimmed, reducedMotion, palette, onPress }: StationProps) {
+/** Holds the pulse, outside what changes when a module can be chosen: only a new status makes it jump. */
+function Stop({ module, owner, size, picking, reducedMotion }: StopProps) {
   const pulse = usePulse(module.status, reducedMotion);
-  const skin = useSkin();
+  return (
+    // The whole slot takes the tap, not just the sign.
+    <ModuleSlot module={module} owner={owner} picking={picking} style={[styles.slot, { minHeight: Math.max(44, size) }]}>
+      {(state) => <Station module={module} size={size} state={state} pulse={pulse} />}
+    </ModuleSlot>
+  );
+}
+
+type StationProps = { module: Module; size: number; state: ModuleState; pulse: Animated.Value };
+
+function Station({ module, size, state: { available, picked, dimmed }, pulse }: StationProps) {
+  const palette = usePalette();
   const { fill } = SIGN[module.color];
-  const label = `${moduleLabel(module, skin)}, de ${owner}`;
   const infected = module.status === 'infected';
   const symbol = ({ healthy: null, infected: 'malware', protected: 'shield', immunized: 'lock' } as const)[module.status];
   const badge = size * 0.4;
-
-  const radius = size * ROUNDNESS[skin.id];
-  const sign = (
+  const radius = size / 2;
+  return (
     // The solid back keeps the line from showing through a dimmed station.
     <View style={{ backgroundColor: palette.surface, borderRadius: radius }}>
       <Animated.View style={{ opacity: dimmed ? 0.35 : 1, transform: [{ scale: pulse }] }}>
@@ -127,21 +110,6 @@ function Station({ module, owner, size, available, picked, dimmed, reducedMotion
         )}
       </Animated.View>
     </View>
-  );
-
-  // Only what can be chosen right now is a button. The whole slot takes the tap, not just the sign.
-  const style = [styles.slot, { minHeight: Math.max(44, size) }];
-  if (!available) {
-    return (
-      <View role="img" aria-label={label} style={style}>
-        {sign}
-      </View>
-    );
-  }
-  return (
-    <Pressable role="button" aria-label={label} onPress={onPress} style={style}>
-      {sign}
-    </Pressable>
   );
 }
 

@@ -10,10 +10,14 @@ export type Skin = {
   readonly lead: string;
   readonly kinds: Record<Card['kind'], string>;
   readonly colors: Record<Color, string>;
+  /** The article of each color. Its status agrees with it. */
+  readonly articles: Record<Color, Article>;
   readonly status: Record<ModuleStatus, string>;
+  /** Everything a player has on the table. */
+  readonly system: string;
   readonly operations: Record<Operation, { readonly name: string; readonly hint: string }>;
   readonly hints: { readonly module: string; readonly malware: string; readonly defense: string };
-  /** Past tense, as [you, they]. */
+  /** As [you did, they did, to do]. */
   readonly verbs: { readonly install: Verb; readonly protect: Verb; readonly unprotect: Verb };
   readonly rivals: readonly string[];
   readonly help: {
@@ -29,7 +33,8 @@ export type Skin = {
   readonly won: string;
 };
 
-type Verb = readonly [you: string, they: string];
+export type Verb = readonly [you: string, they: string, todo: string];
+export type Article = 'el' | 'la' | 'los';
 
 export const SKINS: Record<SkinId, Skin> = {
   systems: {
@@ -39,7 +44,9 @@ export const SKINS: Record<SkinId, Skin> = {
     lead: 'Completa tu línea de cuatro módulos antes de que te la infecten.',
     kinds: { module: 'Módulo', malware: 'Malware', defense: 'Defensa', operation: 'Operación' },
     colors: { blue: 'Nube', red: 'Procesador', green: 'Disco', yellow: 'Energía', wild: 'Comodín' },
+    articles: { blue: 'la', red: 'el', green: 'el', yellow: 'la', wild: 'el' },
     status: { healthy: 'sano', infected: 'infectado', protected: 'protegido', immunized: 'inmune' },
+    system: 'sistema',
     operations: {
       transplant: { name: 'Trasplante', hint: 'Intercambia un módulo entre dos jugadores.' },
       steal: { name: 'Robo', hint: 'Quédate con un módulo rival.' },
@@ -53,9 +60,9 @@ export const SKINS: Record<SkinId, Skin> = {
       defense: 'Cura, protege o inmuniza un módulo tuyo.',
     },
     verbs: {
-      install: ['Instalaste', 'Instaló'],
-      protect: ['Protegiste', 'Protegió'],
-      unprotect: ['Desprotegiste', 'Desprotegió'],
+      install: ['Instalaste', 'Instaló', 'Instalar'],
+      protect: ['Protegiste', 'Protegió', 'Proteger'],
+      unprotect: ['Desprotegiste', 'Desprotegió', 'Desproteger'],
     },
     rivals: ['Kernel', 'Pixel', 'Nodo', 'Proxy', 'Búfer'],
     help: {
@@ -78,7 +85,9 @@ export const SKINS: Record<SkinId, Skin> = {
     lead: 'Completa un cuerpo con cuatro órganos sanos antes de que te lo contagien.',
     kinds: { module: 'Órgano', malware: 'Virus', defense: 'Medicina', operation: 'Tratamiento' },
     colors: { blue: 'Pulmones', red: 'Corazón', green: 'Riñón', yellow: 'Cerebro', wild: 'Comodín' },
+    articles: { blue: 'los', red: 'el', green: 'el', yellow: 'el', wild: 'el' },
     status: { healthy: 'sano', infected: 'infectado', protected: 'vacunado', immunized: 'inmune' },
+    system: 'cuerpo',
     operations: {
       transplant: { name: 'Trasplante', hint: 'Intercambia un órgano entre dos jugadores.' },
       steal: { name: 'Extracción', hint: 'Quédate con un órgano rival.' },
@@ -92,9 +101,9 @@ export const SKINS: Record<SkinId, Skin> = {
       defense: 'Cura, vacuna o inmuniza un órgano tuyo.',
     },
     verbs: {
-      install: ['Colocaste', 'Colocó'],
-      protect: ['Vacunaste', 'Vacunó'],
-      unprotect: ['Anulaste la vacuna de', 'Anuló la vacuna de'],
+      install: ['Colocaste', 'Colocó', 'Colocar'],
+      protect: ['Vacunaste', 'Vacunó', 'Vacunar'],
+      unprotect: ['Anulaste la vacuna de', 'Anuló la vacuna de', 'Anular la vacuna de'],
     },
     rivals: ['Bacilo', 'Fiebre', 'Placebo', 'Jarabe', 'Tos'],
     help: {

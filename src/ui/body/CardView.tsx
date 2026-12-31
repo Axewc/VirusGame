@@ -1,23 +1,24 @@
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Card } from '../engine/types.ts';
-import { cardTitle } from '../game/text.ts';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { cardTitle } from '../../game/text.ts';
+import { usePulse, useToggle } from '../motion.ts';
+import { useSkin } from '../skin.ts';
+import { CardSlot } from '../slots.tsx';
+import type { HandCard } from '../table.ts';
+import { keepColors, rem, usePalette } from '../theme.ts';
+import { SIGN } from './colors.ts';
 import { Glyph } from './Glyph.tsx';
-import { usePulse, useToggle } from './motion.ts';
-import { useSkin } from './skin.ts';
-import { keepColors, rem, SIGN, usePalette } from './theme.ts';
 
 type Props = {
-  card: Card;
+  item: HandCard;
   size: number;
-  selected: boolean;
-  dimmed: boolean;
   disabled: boolean;
   reducedMotion: boolean;
   onPress: () => void;
 };
 
 /** A card in hand: one icon on a solid sign, with its name underneath. */
-export function CardView({ card, size, selected, dimmed, disabled, reducedMotion, onPress }: Props) {
+export function CardView({ item, size, disabled, reducedMotion, onPress }: Props) {
+  const { card, selected } = item;
   const palette = usePalette();
   const lift = useToggle(selected, reducedMotion);
   const deal = usePulse(String(card.id), reducedMotion);
@@ -25,13 +26,7 @@ export function CardView({ card, size, selected, dimmed, disabled, reducedMotion
   const { fill } = card.kind === 'operation' ? SIGN.operation : SIGN[card.color];
 
   return (
-    <Pressable
-      role="button"
-      aria-pressed={selected}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.card, { opacity: dimmed ? 0.6 : 1 }]}
-    >
+    <CardSlot item={item} disabled={disabled} onPress={onPress} style={[styles.card, { opacity: disabled ? 0.6 : 1 }]}>
       <Animated.View
         style={{
           transform: [
@@ -61,7 +56,7 @@ export function CardView({ card, size, selected, dimmed, disabled, reducedMotion
       <Text style={[styles.name, { color: palette.text }]}>
         {name}
       </Text>
-    </Pressable>
+    </CardSlot>
   );
 }
 

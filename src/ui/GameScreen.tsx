@@ -1,30 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type LayoutChangeEvent,
-  type ScrollViewInstance,
-  type ViewInstance,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { legalMoves } from '../engine/moves.ts';
-import { healthyCount, MODULES_TO_WIN } from '../engine/rules.ts';
-import type { Action, Card, Player } from '../engine/types.ts';
+import type { Action, Card } from '../engine/types.ts';
+import type { PlayRecord } from '../game/record.ts';
 import { narrow, type Target } from '../game/targeting.ts';
-import { cardHint } from '../game/text.ts';
-import { HUMAN, useGame, type Session } from '../game/useGame.ts';
+import { buttonOf, describe, effectOf, shortfall, whyNot } from '../game/text.ts';
+import { HUMAN, type Session } from '../game/turn.ts';
+import { useGame } from '../game/useGame.ts';
+import { cuesOf, isAttack } from '../sound/cues.ts';
+import { hush, play } from '../sound/player';
 import { Button } from './Button.tsx';
-import { CardView } from './CardView.tsx';
 import { HelpSheet } from './HelpSheet.tsx';
-import { tick, useReducedMotion } from './motion.ts';
-import { SystemLine } from './SystemLine.tsx';
+import { Live } from './Live.tsx';
+import { buzz, tick, useReducedMotion, useScreenReader } from './motion.ts';
+import { usePieces } from './pieces.ts';
 import { useSkin } from './skin.ts';
-import { rem, usePalette, useTextScale } from './theme.ts';
+import type { Step } from './table.ts';
+import { HEADER_WIDTH, rem, usePalette, useType } from './theme.ts';
 
 type Selection =
   | { mode: 'none' }
@@ -33,63 +25,97 @@ type Selection =
 
 const NOTHING: Selection = { mode: 'none' };
 
+/** Time for a screen reader to say a play. On the web there is no way to know if there is one. */
+const LISTENING = 3500;
+
 type Props = { initial: Session; onExit: () => void; onRestart: (bots: number) => void };
 
 export function GameScreen({ initial, onExit, onRestart }: Props) {
   const palette = usePalette();
   const skin = useSkin();
-  const textScale = useTextScale();
+  const type = useType();
+  const { Table, timing, sound } = usePieces();
   const reducedMotion = useReducedMotion();
-  const { width, height } = useWindowDimensions();
-  const { session, act, canPlay } = useGame(initial, skin);
-  const { game, notes } = session;
   const [selection, setSelection] = useState<Selection>(NOTHING);
   const [helpVisible, setHelpVisible] = useState(false);
+  const { game, notes, changed, record, phase, told, act, skip, canPlay } = useGame(initial, skin, {
+    timing,
+    reducedMotion,
+    held: helpVisible,
+    reading: useScreenReader() ? LISTENING : 0,
+  });
 
   const me = game.players[HUMAN]!;
-  const rivals = game.players.slice(1);
-  // On its side a phone has no height to stack the table, so rivals go to the left.
-  const split = width >= 640 && height < 520;
-  // With large text or a tiny window nothing would fit: then everything scrolls as one page.
-  const page = !split && height < 540 * textScale;
-  const wide = !split && width >= 820;
   const selectedCard = selection.mode === 'play' ? me.hand.find((c) => c.id === selection.card) : undefined;
 
-  const plays = useMemo(
-    () => (selectedCard ? legalMoves(game).filter((move) => 'card' in move && move.card === selectedCard.id) : []),
-    [game, selectedCard],
-  );
+  const moves = useMemo(() => (canPlay ? legalMoves(game) : []), [game, canPlay]);
+  const playsOf = (card: Card) => moves.filter((move) => 'card' in move && move.card === card.id);
+  const plays = selectedCard ? playsOf(selectedCard) : [];
   const picked = selection.mode === 'play' ? selection.picked : [];
   const targeting = narrow(plays, picked);
 
-  // Bring whoever is playing into view.
-  const rivalsRef = useRef<ScrollViewInstance>(null);
-  const rivalTops = useRef<number[]>([]);
-  useEffect(() => {
-    const top = rivalTops.current[game.current];
-    if (top !== undefined) rivalsRef.current?.scrollTo({ y: top - 8, animated: !reducedMotion });
-  }, [game.current, reducedMotion]);
-
   // Keyboards and screen readers: buttons go away as they are used, so focus waits at the hand.
-  const handRef = useRef<ViewInstance>(null);
+  const restRef = useRef<ViewInstance>(null);
   const focusHand = () => {
-    if (Platform.OS === 'web') handRef.current?.focus();
+    if (Platform.OS === 'web') restRef.current?.focus();
   };
   const over = game.winner !== null;
   useEffect(focusHand, [over]);
 
-  // Say aloud what each player did.
+  // Say aloud each play as it starts. At the end the web moves the focus to the result; elsewhere it has to be said.
   const [news, setNews] = useState('');
-  const lastPlayer = useRef(game.current);
   useEffect(() => {
-    const player = lastPlayer.current;
-    lastPlayer.current = game.current;
-    const note = notes[player];
-    if (!note || session === initial) return;
-    const text = player === HUMAN ? note : `${game.players[player]!.name}: ${note}`;
-    setNews(text);
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(text);
-  }, [session, initial, game, notes]);
+    if (record) setNews(told);
+  }, [record, told]);
+  const lost = over && game.winner !== HUMAN ? shortfall(me.system, skin) : '';
+  const result = !over ? '' : game.winner === HUMAN ? skin.won : `Ganó ${game.players[game.winner!]!.name}. ${lost}`;
+  useEffect(() => {
+    if (result && Platform.OS !== 'web') setNews(result);
+  }, [result]);
+
+  // Whatever was still being heard belongs to a play that is over, or to a game that was left.
+  useEffect(() => hush, [record]);
+  useEffect(() => {
+    if (!record) return;
+    if (phase === 'leaving' && isAttack(record)) buzz(40);
+    for (const cue of cuesOf(record, phase, reducedMotion ? 0 : sound.stagger)) play(cue.sound, cue.at);
+  }, [record, phase]);
+  useEffect(() => {
+    if (!over) return;
+    // The long one goes with a train that runs.
+    play(reducedMotion ? 'turn' : sound.end);
+    buzz(200);
+  }, [over]);
+  // Not when the game opens: the person has just come in.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (canPlay && opened.current) play('turn');
+    opened.current = true;
+  }, [canPlay]);
+
+  // While a play is shown, a tap or a key goes on to the next one. It never plays anything.
+  const tapped = useRef<PlayRecord | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !record || helpVisible) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+      const { target } = event;
+      if (target instanceof Element && target.closest('button:not(:disabled), [role=button]:not([aria-disabled=true])')) return;
+      event.preventDefault();
+      skip(record);
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [record, helpVisible, skip]);
+
+  // The last tap to skip a play must not land on the buttons that take its place.
+  const endedAt = useRef(0);
+  useEffect(() => {
+    if (over) endedAt.current = Date.now();
+  }, [over]);
+  const afterEnd = (go: () => void) => () => {
+    if (Date.now() - endedAt.current > 400) go();
+  };
 
   const commit = (action: Action) => {
     tick();
@@ -122,140 +148,96 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
       commit(action);
     } else {
       tick();
-      setSelection({ ...selection, picked: next });
+      choose({ ...selection, picked: next });
     }
   };
 
-  const cardSize = split ? 66 : Math.max(64, Math.min(wide ? 132 : 112, (width - 90) / 3, height * 0.15));
-  const ownStation = split ? 44 : Math.min(68, (width - 130) / 5);
-  // Many rivals on a phone: one row each, with the name beside the line.
-  const compact = !wide && rivals.length > 2 && textScale < 1.3;
-  const rivalStation = compact ? Math.min(34, (width - 171) / 4 - 8) : 44;
-  const line = { options: targeting.options, picked, reducedMotion, onPick: pick };
+  const effectOfTap = (target: Target) => {
+    const { action } = narrow(plays, [...picked, target]);
+    return action ? effectOf(action, game, skin) : 'Elegir';
+  };
 
-  const rivalSeats = rivals.map((player, i) => {
-    const index = i + 1;
-    const target: Target = `player:${index}`;
-    return (
-      <Seat
-        key={player.name}
-        player={player}
-        note={notes[index]!}
-        active={game.current === index && !over}
-        compact={compact}
-        basis={wide ? (rivals.length > 2 ? '30%' : '45%') : undefined}
-        onLayout={(event) => {
-          rivalTops.current[index] = event.nativeEvent.layout.y;
-        }}
-        onPress={targeting.options.has(target) ? () => pick(target) : undefined}
-      >
-        <SystemLine system={player.system} owner={player.name} size={rivalStation} {...line} />
-      </Seat>
-    );
-  });
-
-  const own = (
-    <View style={[styles.own, { gap: split ? 14 : height < 700 ? 18 : 22 }]}>
-      <Seat player={me} note={notes[HUMAN]!} active={canPlay} own>
-        <SystemLine system={me.system} owner="ti" size={ownStation} {...line} />
-      </Seat>
-
-      {over ? (
-        <View ref={handRef} tabIndex={-1} style={styles.end}>
-          <Text role="heading" aria-level={2} style={[styles.endTitle, { color: palette.text }]}>
-            {game.winner === HUMAN ? skin.won : `Ganó ${game.players[game.winner!]!.name}`}
-          </Text>
-          <View style={styles.buttons}>
-            <Button label="Otra partida" onPress={() => onRestart(rivals.length)} />
-            <Button label="Inicio" kind="secondary" onPress={onExit} />
-          </View>
-        </View>
-      ) : (
-        <>
-          <View ref={handRef} tabIndex={-1} role="group" aria-label="Tu mano" style={styles.hand}>
-            {me.hand.map((card) => {
-              const selected =
-                selection.mode === 'discard' ? selection.cards.includes(card.id) : selectedCard?.id === card.id;
-              return (
-                <CardView
-                  key={card.id}
-                  card={card}
-                  size={cardSize}
-                  selected={selected}
-                  dimmed={!canPlay}
-                  disabled={!canPlay}
-                  reducedMotion={reducedMotion}
-                  onPress={() => tapCard(card)}
-                />
-              );
-            })}
-          </View>
-          <View style={[styles.actions, split && styles.actionsShort]}>{renderActions()}</View>
-        </>
-      )}
-    </View>
-  );
-
-  const rivalsStyle = [styles.rivals, wide && styles.rivalsWide];
-  const rivalsScroll = (
-    <ScrollView
-      ref={rivalsRef}
-      id="rivals"
-      role="region"
-      aria-label="Rivales"
-      tabIndex={0}
-      style={split && styles.flexible}
-      contentContainerStyle={rivalsStyle}
-    >
-      {rivalSeats}
-    </ScrollView>
-  );
+  const step: Step = over
+    ? 'over'
+    : !canPlay
+      ? 'waiting'
+      : selection.mode === 'discard'
+        ? 'discard'
+        : !selectedCard
+          ? 'idle'
+          : plays.length === 0
+            ? 'stuck'
+            : targeting.action || targeting.options.size === 0
+              ? 'ready'
+              : picked.length > 0
+                ? 'second'
+                : 'target';
 
   return (
     <View role="main" style={styles.screen}>
       <Text role="heading" aria-level={1} style={styles.hidden}>
         {skin.title}
       </Text>
-      <Text aria-live="polite" style={styles.hidden}>
-        {news}
-      </Text>
-      <View style={styles.header}>
+      <Live text={news} />
+      <View style={[styles.header, { maxWidth: HEADER_WIDTH[skin.id] }]}>
         <HeaderButton label="Salir" onPress={onExit} />
-        <Text style={[styles.deck, { color: palette.muted }]}>
+        <Text style={[styles.deck, type.regular, { color: palette.muted }]}>
           Mazo {game.deck.length} · Descarte {game.discardPile.length}
         </Text>
         <HeaderButton label="Ayuda" onPress={() => setHelpVisible(true)} />
       </View>
-
-      {page ? (
-        <ScrollView>
-          <View style={rivalsStyle}>{rivalSeats}</View>
-          {own}
-        </ScrollView>
-      ) : split ? (
-        <View style={styles.split}>
-          {rivalsScroll}
-          <ScrollView style={styles.flexible}>{own}</ScrollView>
-        </View>
-      ) : (
-        <>
-          {rivalsScroll}
-          {own}
-        </>
-      )}
+      {/* A drag still scrolls: only a tap that nothing else takes gets here. */}
+      <View
+        style={styles.table}
+        onStartShouldSetResponder={() => record !== null}
+        onResponderGrant={() => {
+          tapped.current = record;
+        }}
+        onResponderRelease={() => {
+          if (tapped.current) skip(tapped.current);
+        }}
+      >
+        <Table
+          players={game.players}
+          notes={notes}
+          current={game.current}
+          winner={game.winner}
+          record={record}
+          phase={phase}
+          told={told}
+          changed={changed}
+          step={step}
+          selectedCard={selectedCard}
+          proposal={targeting.action ? describe(targeting.action, game, HUMAN, skin, true) : ''}
+          reason={step === 'stuck' ? whyNot(selectedCard!, game, skin) : ''}
+          shortfall={lost}
+          picking={{ options: targeting.options, picked, effect: effectOfTap, onPick: pick }}
+          hand={me.hand.map((card) => ({
+            card,
+            selected: selection.mode === 'discard' ? selection.cards.includes(card.id) : selectedCard?.id === card.id,
+            playable: playsOf(card).length > 0,
+          }))}
+          canPlay={canPlay}
+          reducedMotion={reducedMotion}
+          onCard={tapCard}
+          restRef={restRef}
+          buttons={buttons()}
+        />
+      </View>
       <HelpSheet visible={helpVisible} onClose={() => setHelpVisible(false)} />
     </View>
   );
 
-  function renderActions() {
-    const message = (text: string) => (
-      <Text aria-live={canPlay ? 'polite' : 'off'} style={[styles.message, { color: palette.text }]}>
-        {text}
-      </Text>
-    );
-    if (!canPlay) {
-      return message(game.current === HUMAN ? 'Te quedaste sin cartas' : `Turno de ${game.players[game.current]!.name}`);
+  function buttons() {
+    if (over) {
+      return (
+        <View style={styles.buttons}>
+          <Button label="Otra partida" onPress={afterEnd(() => onRestart(game.players.length - 1))} />
+          <Button label="Inicio" kind="secondary" onPress={afterEnd(onExit)} />
+        </View>
+      );
     }
+    if (!canPlay) return null;
     if (selection.mode === 'discard') {
       const { cards } = selection;
       return (
@@ -268,134 +250,44 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
         </View>
       );
     }
-    if (!selectedCard) return message('Tu turno: elige una carta');
-
-    const { action, options } = targeting;
+    if (!selectedCard) return null;
+    const { action } = targeting;
     return (
-      <>
-        {message(
-          plays.length === 0
-            ? 'Ahora no puedes jugar esta carta.'
-            : action || options.size === 0
-              ? cardHint(selectedCard, skin)
-              : picked.length > 0
-                ? `Ahora toca el otro ${skin.kinds.module.toLowerCase()}.`
-                : `${cardHint(selectedCard, skin)} Toca uno marcado.`,
-        )}
-        <View style={styles.buttons}>
-          {action && <Button label="Jugar" onPress={() => commit(action)} />}
-          <Button
-            label="Descartar"
-            kind="secondary"
-            onPress={() => choose({ mode: 'discard', cards: [selectedCard.id] })}
-          />
-        </View>
-      </>
-    );
-  }
-}
-
-type SeatProps = {
-  player: Player;
-  note: string;
-  active: boolean;
-  own?: boolean;
-  compact?: boolean;
-  basis?: `${number}%` | undefined;
-  onLayout?: (event: LayoutChangeEvent) => void;
-  onPress?: (() => void) | undefined;
-  children: React.ReactNode;
-};
-
-/** A player's place at the table. Can be tapped only when a card targets the whole player. */
-function Seat({ player, note, active, own = false, compact = false, basis, onLayout, onPress, children }: SeatProps) {
-  const palette = usePalette();
-  const textScale = useTextScale();
-  const healthy = healthyCount(player.system);
-  const things = useSkin().kinds.module.toLowerCase();
-  const label = `${player.name}, ${healthy} de ${MODULES_TO_WIN} ${things}s sanos${active ? ', tiene el turno' : ''}`;
-  const count = (
-    <Text style={[styles.count, { color: palette.text }]}>
-      {healthy}/{MODULES_TO_WIN}
-    </Text>
-  );
-  const content = (
-    <>
-      <View style={compact ? styles.seatSide : styles.seatHeader}>
-        <View style={styles.nameRow}>
-          <Text style={[styles.name, { color: palette.text }]}>{player.name}</Text>
-          {compact && count}
-        </View>
-        <Text
-          style={compact ? [styles.noteCompact, { color: palette.muted }] : [styles.note, { color: palette.muted }]}
-          numberOfLines={compact ? 3 : textScale < 1.3 ? 1 : 3}
-        >
-          {note}
-        </Text>
-        {!compact && count}
-      </View>
-      <View style={compact && styles.flexible}>{children}</View>
-    </>
-  );
-  const style = [
-    styles.seat,
-    own && styles.seatOwn,
-    compact && styles.seatCompact,
-    basis && { flexGrow: 1, flexBasis: basis },
-    {
-      backgroundColor: palette.surface,
-      borderColor: onPress ? palette.text : active ? palette.accent : palette.surface,
-    },
-  ];
-  if (!onPress) {
-    return (
-      <View role="group" aria-label={label} style={style} onLayout={onLayout}>
-        {content}
+      <View style={styles.buttons}>
+        {action && <Button label={buttonOf(action, game, skin)} onPress={() => commit(action)} />}
+        <Button
+          label="Descartar"
+          kind="secondary"
+          onPress={() => choose({ mode: 'discard', cards: [selectedCard.id] })}
+        />
       </View>
     );
   }
-  return (
-    <Pressable role="button" aria-label={`Elegir a ${label}`} onPress={onPress} onLayout={onLayout} style={style}>
-      {content}
-    </Pressable>
-  );
 }
 
 function HeaderButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable role="button" onPress={onPress} hitSlop={8} style={styles.headerButton}>
-      <Text style={[styles.headerLabel, { color: usePalette().text }]}>{label}</Text>
+      <Text style={[styles.headerLabel, useType().medium, { color: usePalette().text }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, width: '100%', maxWidth: 1040, alignSelf: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 8 },
+  screen: { flex: 1, width: '100%' },
+  table: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 8,
+    width: '100%',
+    alignSelf: 'center',
+  },
   headerButton: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
-  headerLabel: { fontSize: rem(16), fontWeight: '600', userSelect: 'none' },
+  headerLabel: { fontSize: rem(16), userSelect: 'none' },
   deck: { flexShrink: 1, textAlign: 'center', fontSize: rem(14), fontVariant: ['tabular-nums'] },
-  rivals: { padding: 12, paddingTop: 4, gap: 8 },
-  rivalsWide: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  seat: { borderRadius: 18, borderWidth: 3, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 11, gap: 9 },
-  seatOwn: { paddingBottom: 14 },
-  seatCompact: { flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 5, minHeight: 62 },
-  seatSide: { width: rem(104) },
-  nameRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  flexible: { flex: 1 },
-  noteCompact: { fontSize: rem(13), lineHeight: rem(16) },
-  seatHeader: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  name: { fontSize: rem(16), fontWeight: '700' },
-  note: { flex: 1, fontSize: rem(14) },
-  count: { fontSize: rem(15), fontWeight: '700', fontVariant: ['tabular-nums'] },
-  own: { padding: 12, paddingTop: 4, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  hand: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, borderRadius: 12 },
-  actions: { minHeight: 104, gap: 10, alignItems: 'center', justifyContent: 'center' },
-  actionsShort: { minHeight: 82 },
-  split: { flex: 1, flexDirection: 'row' },
   hidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },
-  message: { fontSize: rem(16), lineHeight: rem(22), textAlign: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
-  end: { gap: 18, paddingVertical: 28, alignItems: 'center' },
-  endTitle: { fontSize: rem(28), fontWeight: '800', textAlign: 'center' },
 });

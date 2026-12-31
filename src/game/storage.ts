@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SKINS, type SkinId } from './skins.ts';
-import type { Session } from './useGame.ts';
+import type { Session } from './turn.ts';
 
-// Change the number when `Session` changes, so that old saves are ignored.
+// Change the number when `Session` changes in a way old saves cannot follow: they are ignored then.
 const KEY = 'cyber-systems/session/1';
 const SKIN_KEY = 'cyber-systems/skin';
+const SOUND_KEY = 'cyber-systems/sound';
 
 export async function loadSession(): Promise<Session | null> {
   try {
@@ -37,6 +38,23 @@ export async function loadSkin(): Promise<SkinId> {
 export async function saveSkin(skin: SkinId): Promise<void> {
   try {
     await AsyncStorage.setItem(SKIN_KEY, skin);
+  } catch {
+    // See loadSession.
+  }
+}
+
+/** Off until somebody asks for it. */
+export async function loadSound(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(SOUND_KEY)) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+export async function saveSound(on: boolean): Promise<void> {
+  try {
+    await AsyncStorage.setItem(SOUND_KEY, on ? 'on' : 'off');
   } catch {
     // See loadSession.
   }

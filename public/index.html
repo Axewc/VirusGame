@@ -9,19 +9,19 @@
     <meta name="description" content="Juego de cartas: completa los cuatro colores antes de que te los infecten." />
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#E9ECEE" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#15181B" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#CDD2CF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#24282A" media="(prefers-color-scheme: dark)" />
     <style id="expo-reset">
       html,
       body {
         height: 100%;
-        background: #e9ecee;
+        background: #cdd2cf;
         color-scheme: light dark;
       }
       @media (prefers-color-scheme: dark) {
         html,
         body {
-          background: #15181b;
+          background: #24282a;
         }
       }
       /* The app scrolls by itself, and must not bounce or refresh when dragged, like a native one. */
@@ -39,6 +39,11 @@
       :focus-visible {
         outline: 3px dashed light-dark(#0050c8, #8fc1ff) !important;
         outline-offset: 4px !important;
+      }
+      /* On the train, light on its dark sign: neither blue shows on orange. */
+      [data-on-dark]:focus-visible {
+        outline-color: #f3f5f3 !important;
+        outline-offset: -5px !important;
       }
       /* In forced colors, a card keeps its color: it is what the game is about. */
       [data-keep-colors] {

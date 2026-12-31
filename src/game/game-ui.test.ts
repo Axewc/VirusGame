@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Action, GameState } from '../engine/types.ts';
+import type { Action, Card, Color, GameState, Module, ModuleStatus } from '../engine/types.ts';
 import { decide } from '../engine/bot.ts';
 import { newGame, play } from '../engine/game.ts';
 import { legalMoves } from '../engine/moves.ts';
 import { SKINS } from './skins.ts';
-import { describe as describeIn } from './text.ts';
+import { describe as describeIn, effectOf, moduleLabel, shortfall, whyNot } from './text.ts';
 import { narrow } from './targeting.ts';
 
 test('one tap decides an attack', () => {
@@ -46,11 +46,26 @@ test('every legal play can be reached by tapping', () => {
         }
         const types = new Set([...reached].map((a) => a.type));
         assert.equal(types.size, 1);
-        if (plays[0]!.type !== 'contagion') assert.equal(reached.size, plays.length);
+        const kinds = (all: Iterable<Action>) =>
+          new Set([...all].map((a) => (a.type === 'contagion' ? a.transfers.map((t) => `${t.from}>${t.to}`).sort().join() : a)));
+        assert.equal(kinds(reached).size, kinds(plays).size);
       }
       state = play(decide(state), state);
     }
   }
+});
+
+test('a contagion goes from and to where it was tapped', () => {
+  const pairs = (...transfers: [number, number][]): Action => ({
+    type: 'contagion',
+    card: 0,
+    transfers: transfers.map(([from, to]) => ({ from, to })),
+  });
+  const plays = [pairs([1, 3], [2, 4]), pairs([1, 4], [2, 3]), pairs([2, 3], [1, 4])];
+  assert.deepEqual([...narrow(plays, []).options], ['module:1', 'module:2']);
+  assert.deepEqual([...narrow(plays, ['module:1']).options], ['module:3', 'module:4']);
+  assert.equal(narrow(plays, ['module:1', 'module:4']).action, plays[1]);
+  assert.equal(narrow(plays, ['module:1', 'module:3']).action, plays[0]);
 });
 
 test('describes moves from where you sit', () => {
@@ -68,7 +83,7 @@ test('describes moves from where you sit', () => {
     winner: null,
     random: '0',
   };
-  assert.equal(describe({ type: 'attack', card: 0, module: 2 }, state, 0), 'Infectaste Procesador de Kernel');
+  assert.equal(describe({ type: 'attack', card: 0, module: 2 }, state, 0), 'Infectaste el Procesador de Kernel');
   const theirs = { ...state, current: 1 };
   assert.equal(describe({ type: 'attack', card: 0, module: 1 }, theirs, 0), 'Infectó tu Nube');
   assert.equal(describe({ type: 'defend', card: 0, module: 2 }, theirs, 0), 'Protegió su Procesador');
@@ -79,6 +94,78 @@ test('describes moves from where you sit', () => {
   );
 });
 
+test('a module says which malware it has when it is not its own', () => {
+  const infected = (color: 'red' | 'wild') =>
+    ({ id: 1, color: 'wild', status: 'infected', attached: [{ id: 2, kind: 'malware', color }] }) as const;
+  assert.equal(moduleLabel(infected('red'), SKINS.systems), 'Comodín, infectado con malware de Procesador');
+  assert.equal(moduleLabel(infected('wild'), SKINS.systems), 'Comodín, infectado');
+});
+
 test('every skin has a name for each rival', () => {
   for (const skin of Object.values(SKINS)) assert.equal(new Set(skin.rivals).size, 5);
+});
+
+const put = (id: number, color: Color, status: ModuleStatus = 'healthy'): Module => ({
+  id,
+  color,
+  status,
+  attached: status === 'infected' ? [{ id: id + 50, kind: 'malware', color }] : [],
+});
+const seated = (mine: Module[], theirs: Module[], hand: Card[] = []): GameState => ({
+  players: [
+    { name: 'Tú', hand, system: mine },
+    { name: 'Kernel', hand: [], system: theirs },
+  ],
+  deck: [],
+  discardPile: [],
+  current: 0,
+  winner: null,
+  random: '0',
+});
+
+test('sentences agree with each name', () => {
+  const { systems, body } = SKINS;
+  const state = seated([put(1, 'blue')], [put(2, 'blue', 'protected'), put(3, 'red', 'protected')]);
+  assert.equal(describeIn({ type: 'attack', card: 0, module: 2 }, state, 0, systems), 'Desprotegiste la Nube de Kernel');
+  assert.equal(describeIn({ type: 'attack', card: 0, module: 2 }, state, 0, body), 'Anulaste la vacuna de los Pulmones de Kernel');
+  assert.equal(describeIn({ type: 'attack', card: 0, module: 3 }, state, 0, body), 'Anulaste la vacuna del Corazón de Kernel');
+  assert.equal(describeIn({ type: 'defend', card: 0, module: 1 }, state, 0, body), 'Vacunaste tus Pulmones');
+  assert.equal(describeIn({ type: 'attack', card: 0, module: 3 }, state, 0, systems, true), 'Desproteger el Procesador de Kernel');
+  assert.equal(effectOf({ type: 'attack', card: 0, module: 3 }, state, body), 'Anular la vacuna');
+  assert.equal(effectOf({ type: 'defend', card: 0, module: 1 }, state, systems), 'Proteger');
+  assert.equal(moduleLabel(put(1, 'blue', 'infected'), systems), 'Nube, infectada');
+  assert.equal(moduleLabel(put(1, 'blue', 'immunized'), body), 'Pulmones, inmunes');
+});
+
+test('a card that cannot be played says the one reason', () => {
+  const why = (face: object, mine: Module[], theirs: Module[]) => {
+    const card = { id: 9, ...face } as Card;
+    const state = seated(mine, theirs, [card]);
+    assert.equal(legalMoves(state).some((m) => 'card' in m && m.card === 9), false);
+    return whyNot(card, state, SKINS.systems);
+  };
+  const op = (operation: string) => ({ kind: 'operation', operation });
+  assert.equal(why({ kind: 'module', color: 'blue' }, [put(1, 'blue')], []), 'Ya tienes la Nube');
+  assert.equal(why({ kind: 'malware', color: 'blue' }, [], [put(1, 'red')]), 'Ningún rival tiene Nube ni Comodín');
+  assert.equal(why({ kind: 'malware', color: 'wild' }, [], []), 'Ningún rival tiene módulos');
+  assert.equal(why({ kind: 'malware', color: 'red' }, [], [put(1, 'red', 'immunized')]), 'Solo quedan módulos inmunes');
+  const mixed = [put(1, 'red', 'immunized'), put(2, 'blue')];
+  assert.equal(why({ kind: 'malware', color: 'red' }, [], mixed), 'Lo que puede infectar ya es inmune');
+  assert.equal(why({ kind: 'defense', color: 'red' }, [put(1, 'blue')], []), 'No tienes Procesador ni Comodín');
+  assert.equal(why({ kind: 'defense', color: 'red' }, [put(1, 'red', 'immunized')], []), 'Lo que puede defender ya es inmune');
+  assert.equal(why(op('steal'), [put(1, 'red')], [put(2, 'red')]), 'Ya tienes los que podrías robar');
+  assert.equal(why(op('contagion'), [put(1, 'red')], [put(2, 'red')]), 'No tienes malware que pasar');
+  assert.equal(why(op('contagion'), [put(1, 'red', 'infected')], [put(2, 'blue')]), 'Ningún rival lo puede recibir');
+  assert.equal(why(op('transplant'), [], [put(2, 'blue')]), 'No hay módulos que se puedan cambiar');
+});
+
+test('a defeat tells what was really missing', () => {
+  const left = (...system: Module[]) => shortfall(system, SKINS.systems);
+  const three = [put(1, 'red'), put(2, 'green'), put(3, 'yellow')];
+  assert.equal(left(...three, put(4, 'blue', 'infected')), 'Te faltó curar tu Nube');
+  assert.equal(left(...three), 'Te faltó un módulo');
+  assert.equal(left(...three.slice(1)), 'Te faltaron 2 módulos');
+  assert.equal(left(...three.slice(1), put(4, 'blue', 'infected')), 'Te faltaron 2 módulos sanos');
+  assert.equal(left(...three, put(4, 'blue', 'infected'), put(5, 'wild', 'infected')), 'Te faltó curar un módulo');
+  assert.equal(shortfall([...three, put(4, 'blue', 'infected')], SKINS.body), 'Te faltó curar tus Pulmones');
 });
