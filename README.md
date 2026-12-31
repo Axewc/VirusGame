@@ -1,178 +1,57 @@
-# Cyber Systems — iOS Card Game
+# Cyber Systems
 
-A digital card game inspired by the mechanics of "VIRUS!", reskinned with a cybersecurity/computer systems theme. Built with SwiftUI and following modern iOS development best practices.
+Juego de cartas inspirado en la mecánica de «VIRUS!», con iconos propios al estilo del metro de la Ciudad de México. Completa cuatro colores antes de que tus rivales te los infecten.
 
-## 📱 Platform & Requirements
+Se juega con tres temas, que se eligen al inicio y comparten reglas y partida guardada:
 
-- **iOS Deployment Target**: iOS 17.0+
-- **macOS Support**: macOS 14.0+ (for command-line testing during development)
-- **Swift Version**: 5.9+
-- **Package Manager**: Swift Package Manager (SPM)
-- **Development Tools**: Xcode 15.0+ or VS Code with Swift extensions
+- **Sistemas** (*Cyber Systems*): módulos, malware y defensas.
+- **Taller** (*Garantía Anulada*): piezas, plagas y sellos de garantía. Tiene insectos dibujados.
+- **Órganos** (*Contagio Cero*): órganos, virus y medicinas.
 
-## 🎮 Game Overview
+Un solo código con React Native y Expo. La versión principal es la web, que se instala desde el navegador y funciona sin conexión; el mismo proyecto puede generar las apps para iPhone y Android.
 
-**Cyber Systems** is a strategic multiplayer card game where players compete to build stable computer systems while defending against malware and disrupting their opponents' systems.
+## Empezar
 
-### Objective
-Be the first player to complete a stable system with **4 healthy modules** of different colors.
+Necesitas Node 24 o posterior.
 
-### Card Types
-- **System Modules** (Blue, Red, Green, Yellow) — Core components of your system
-- **Purple Wildcard Modules** — Can substitute for any color
-- **Malware** — Infects matching-color modules on opponent systems
-- **Defenses** — Protects and cures modules (immunization and remediation)
-- **System Operations** — Special action cards with immediate effects
-
-### Game Mechanics
-- Players draw and play cards to build their system (4 modules)
-- Modules can be infected by malware, requiring defense cards to cure
-- Immunized modules cannot be infected
-- First player to complete 4 healthy modules of different colors wins
-
-## 🏗️ Architecture
-
-This project follows the **MVVM (Model-View-ViewModel)** pattern with SwiftUI:
-
-- **Models**: Pure data structures (structs/enums) conforming to `Codable`
-- **Views**: SwiftUI views for the user interface
-- **Logic Layer**: Deterministic game rules and engine
-- **State Management**: SwiftUI property wrappers (`@State`, `@StateObject`, `@Binding`)
-
-For detailed architecture documentation, see [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md).
-
-## 📂 Project Structure
-
-```
-VirusGame/
-├── Package.swift                           # Swift Package Manager configuration
-├── README.md                               # This file
-├── TECHNICAL_ARCHITECTURE.md               # Detailed architecture documentation
-├── Diagramas/                              # UML class diagrams
-│   ├── VirusClases.drawio.xml             # Editable diagram source
-│   └── VirusClases.svg                    # Class diagram visualization
-├── Sources/
-│   ├── CyberSystems.swift                 # Main module entry point
-│   ├── Core/
-│   │   ├── Models/                        # Data structures (Card, Player, GameState)
-│   │   ├── Rules/                         # Game rule logic (validation, resolution)
-│   │   ├── Engine/                        # Game orchestration and turn management
-│   │   └── Bots/                          # AI opponent implementations
-│   └── UI/
-│       ├── Views/                         # SwiftUI game screens
-│       └── Components/                    # Reusable UI components
-└── Tests/
-    └── CyberSystemsTests/                 # Unit tests
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-- macOS 14.0+ with Xcode 15.0+ installed, or
-- Swift toolchain 5.9+ for command-line development
-
-### Clone the Repository
 ```bash
-git clone https://github.com/Axewc/VirusGame.git
-cd VirusGame
+npm install
+npm run web
 ```
 
-### Build the Project
+| Comando | Para qué |
+|---|---|
+| `npm run web` | Desarrollo en el navegador |
+| `npm run build:web` | Genera el sitio en `dist/`, instalable y sin conexión |
+| `npm test` | Pruebas del motor, los bots y la lógica de la interfaz |
+| `npm run typecheck` | Revisión de tipos |
+
+`dist/` son archivos estáticos: sirven en cualquier hosting, en la raíz de un dominio y con HTTPS.
+
+## Estructura
+
+```
+src/engine/    Reglas, turnos y bots: funciones puras, sin React
+src/game/      Partida en curso, textos y selección de objetivos
+src/ui/        Pantallas, cartas e iconos
+src/install/   Instalación desde el navegador
+public/        Página, manifiesto e iconos de la web
+scripts/       Service worker que permite jugar sin conexión
+swift/         Versión nativa en Swift: motor, bots y juego de terminal
+docs/          Diseños y planes
+Diagramas/     Diagrama de clases original
+```
+
+Para añadir un tema: sus textos van en `src/game/skins.ts`, sus colores en `src/ui/theme.ts` y sus dibujos, movimiento y sonidos en su propia carpeta dentro de `src/ui/`, registrada en `src/ui/pieces.ts`.
+
+## Las dos versiones
+
+`swift/` se conserva para una futura app nativa. Las reglas están escritas dos veces, así que una prueba reproduce en TypeScript partidas grabadas con Swift y exige que cada turno coincida. Si cambias las reglas o los bots, cámbialos en ambas y vuelve a grabar:
+
 ```bash
-swift build
+cd swift && TRACE_OUTPUT=../src/engine/swift-games.json swift test --filter exportGames
 ```
 
-### Run Tests
-```bash
-swift test
-```
+## Equipo
 
-### Open in Xcode
-```bash
-open Package.swift
-```
-
-Xcode will automatically resolve dependencies and prepare the project for development.
-
-### Development Workflow
-1. Make changes to source files in `Sources/`
-2. Add corresponding tests in `Tests/CyberSystemsTests/`
-3. Run `swift test` to verify your changes
-4. Build for iOS using Xcode to test on simulators or devices
-
-## 🎨 Design Philosophy
-
-The game follows a **flat vector iconography** design inspired by Mexico City metro style:
-- No characters or anime-style graphics
-- One centered icon per card
-- Solid background colors with high contrast
-- No text inside card graphics
-- Clean, minimalist visual language
-
-## 📋 Development Status
-
-This project is currently in **early development phase**. The codebase includes:
-
-✅ **Completed:**
-- Project structure and Swift Package setup
-- Architecture planning and documentation
-- Core directory organization
-
-🚧 **In Progress:**
-- Phase 1: Core Models (Card, Player, GameState)
-- Phase 2: Game Rules Engine
-- Phase 3: AI Bot Implementation
-- Phase 4: SwiftUI Interface
-
-📅 **Planned:**
-- Multiplayer networking
-- Persistent game state
-- Sound effects and animations
-- Accessibility features
-
-## 🧪 Testing
-
-The project uses **XCTest** for unit testing. Tests are located in the `Tests/` directory and follow these principles:
-
-- Pure function testing for game rules (deterministic, no side effects)
-- Model validation tests
-- Engine behavior verification
-- No UI testing in Phase 1-3 (will be added in Phase 4)
-
-## 📦 Dependencies
-
-Currently, this project has **no external dependencies**. It uses only native frameworks:
-
-- **Foundation** — Core Swift functionality
-- **SwiftUI** — User interface (iOS/macOS)
-- **Combine** — Reactive state management (future use)
-- **XCTest** — Testing framework
-
-External dependencies will be managed via Swift Package Manager if added in future phases.
-
-## 🤝 Contributing
-
-### Core Development Team
-- Axel Casas
-- Bruno Martínez
-- Ignacio Rivera
-
-### Development Guidelines
-- All models must be pure structs/enums conforming to `Codable`
-- Game logic must be deterministic and testable
-- No business logic in UI components
-- Follow Swift API Design Guidelines
-- Add tests for new functionality
-
-## 📄 Additional Documentation
-
-- [`TECHNICAL_ARCHITECTURE.md`](TECHNICAL_ARCHITECTURE.md) — Detailed architecture and design patterns
-- [`Diagramas/VirusClases.svg`](Diagramas/VirusClases.svg) — UML class diagram
-
-## 📜 License
-
-This project is developed as part of an academic/personal project. Please contact the contributors for licensing information.
-
-## 🔗 Repository
-
-GitHub: [Axewc/VirusGame](https://github.com/Axewc/VirusGame)
+Axel Casas, Bruno Martínez e Ignacio Rivera.
