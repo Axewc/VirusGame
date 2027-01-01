@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -13,8 +12,9 @@ import type { Player } from '../../engine/types.ts';
 import { cardHint } from '../../game/text.ts';
 import { HUMAN } from '../../game/turn.ts';
 import { useSpoken } from '../Live.tsx';
+import { Scroller } from '../Scroller.tsx';
 import { useSkin } from '../skin.ts';
-import { HandCover, playerTarget, SeatSlot } from '../slots.tsx';
+import { playerTarget, SeatSlot } from '../slots.tsx';
 import type { Picking, TableProps } from '../table.ts';
 import { rem, usePalette, useTextScale } from '../theme.ts';
 import { CardView } from './CardView.tsx';
@@ -69,6 +69,7 @@ export function Table(props: TableProps) {
       >
         <SystemLine
           system={player.system}
+          seat={index}
           owner={player.name}
           size={rivalStation}
           picking={picking}
@@ -81,7 +82,7 @@ export function Table(props: TableProps) {
   const own = (
     <View style={[styles.own, { gap: split ? 14 : height < 700 ? 18 : 22 }]}>
       <Seat player={me} index={HUMAN} picking={picking} note={notes[HUMAN]!} active={canPlay} own>
-        <SystemLine system={me.system} owner="ti" size={ownStation} picking={picking} reducedMotion={reducedMotion} />
+        <SystemLine system={me.system} seat={HUMAN} owner="ti" size={ownStation} picking={picking} reducedMotion={reducedMotion} />
       </Seat>
 
       {over ? (
@@ -100,12 +101,11 @@ export function Table(props: TableProps) {
                 key={item.card.id}
                 item={item}
                 size={cardSize}
-                disabled={!canPlay}
+                drag={split ? 'sideways' : page ? 'none' : 'any'}
                 reducedMotion={reducedMotion}
                 onPress={() => onCard(item.card)}
               />
             ))}
-            {!canPlay && <HandCover />}
           </View>
           <View style={[styles.actions, split && styles.actionsShort]}>
             {step !== 'discard' && (
@@ -122,7 +122,7 @@ export function Table(props: TableProps) {
 
   const rivalsStyle = [styles.rivals, wide && styles.rivalsWide];
   const rivalsScroll = (
-    <ScrollView
+    <Scroller
       ref={rivalsRef}
       id="rivals"
       role="region"
@@ -132,20 +132,20 @@ export function Table(props: TableProps) {
       contentContainerStyle={rivalsStyle}
     >
       {rivalSeats}
-    </ScrollView>
+    </Scroller>
   );
 
   return (
     <View style={styles.table}>
       {page ? (
-        <ScrollView>
+        <Scroller>
           <View style={rivalsStyle}>{rivalSeats}</View>
           {own}
-        </ScrollView>
+        </Scroller>
       ) : split ? (
         <View style={styles.split}>
           {rivalsScroll}
-          <ScrollView style={styles.flexible}>{own}</ScrollView>
+          <Scroller style={styles.flexible}>{own}</Scroller>
         </View>
       ) : (
         <>
@@ -160,21 +160,22 @@ export function Table(props: TableProps) {
     const hint = props.selectedCard ? cardHint(props.selectedCard, skin) : '';
     switch (step) {
       case 'waiting':
-        if (current !== HUMAN) return `Turno de ${players[current]!.name}`;
+        if (current !== HUMAN) return props.told || `Turno de ${players[current]!.name}`;
         return props.record && props.record.action !== 'pass' ? props.told : 'Te quedaste sin cartas';
       case 'idle':
         return 'Tu turno: elige una carta';
       case 'stuck':
         return `Ahora no sirve: ${props.reason[0]!.toLowerCase()}${props.reason.slice(1)}.`;
       case 'second':
+        if (props.aside) return `${props.aside}.`;
         if (props.selectedCard?.kind === 'operation' && props.selectedCard.operation === 'contagion') {
           return picking.picked.length % 2 === 1 ? 'Ahora toca a quién pasarlo.' : 'Ahora toca otro infectado.';
         }
         return `Ahora toca el otro ${skin.kinds.module.toLowerCase()}.`;
       case 'target':
-        return `${hint} Toca uno marcado.`;
+        return props.aside ? `${props.aside}.` : `${hint} Toca uno marcado.`;
       default:
-        return hint;
+        return props.aside ? `${props.aside}.` : hint;
     }
   }
 }

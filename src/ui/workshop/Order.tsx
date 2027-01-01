@@ -4,7 +4,7 @@ import { healthyCount, MODULES_TO_WIN } from '../../engine/rules.ts';
 import type { Player } from '../../engine/types.ts';
 import { HUMAN } from '../../game/turn.ts';
 import { useOnce } from '../motion.ts';
-import { ModuleSlot, playerTarget } from '../slots.tsx';
+import { EmptySlot, ModuleSlot, playerTarget } from '../slots.tsx';
 import type { Picking } from '../table.ts';
 import { keepColors, rem, usePalette, useType } from '../theme.ts';
 import { effectNow, type Motion } from '../timing.ts';
@@ -95,9 +95,9 @@ export function Order({ player, index, active, picking, layout, changed, broken,
           );
         })}
         {Array.from({ length: places - system.length }, (_, i) => (
-          <View key={`empty-${i}`} style={styles.slot}>
+          <EmptySlot key={`empty-${i}`} seat={i === 0 ? index : null} style={styles.slot}>
             <EmptyCell size={size} dimmed={choosing} />
-          </View>
+          </EmptySlot>
         ))}
       </View>
       {picking.options.has(playerTarget(index)) && <Frame />}

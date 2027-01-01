@@ -14,6 +14,8 @@ export type Situation = {
   readonly picking: { readonly picked: readonly Target[] };
   readonly proposal: string;
   readonly reason: string;
+  /** Goes instead of what the card does: about what is being pointed at. */
+  readonly aside: string;
   /** The play being shown, if any. */
   readonly told: string;
   readonly record: { readonly players: readonly number[]; readonly action: string } | null;
@@ -49,7 +51,7 @@ function choice(card: Card, { choose }: SignWords): string {
 
 /** The two lines on the sign: whose turn it is and the last play, or what to choose. */
 export function promptWith(words: SignWords, situation: Situation, skin: Skin): { title: string; detail: string } {
-  const { step, players, current, selectedCard } = situation;
+  const { step, players, current, selectedCard, aside } = situation;
   const effect = selectedCard ? words.effects[selectedCard.kind === 'operation' ? selectedCard.operation : selectedCard.kind] : '';
   switch (step) {
     case 'over':
@@ -68,14 +70,14 @@ export function promptWith(words: SignWords, situation: Situation, skin: Skin): 
     case 'stuck':
       return { title: 'Ahora no sirve', detail: situation.reason };
     case 'ready':
-      return { title: cardTitle(selectedCard!, skin).name, detail: situation.proposal };
+      return { title: cardTitle(selectedCard!, skin).name, detail: aside || situation.proposal };
     case 'second':
       if (selectedCard?.kind === 'operation' && selectedCard.operation === 'contagion') {
         const half = situation.picking.picked.length % 2 === 1;
-        return { title: half ? words.choose.receiver : words.choose.nextInfected, detail: effect };
+        return { title: half ? words.choose.receiver : words.choose.nextInfected, detail: aside || effect };
       }
-      return { title: words.choose.other, detail: effect };
+      return { title: words.choose.other, detail: aside || effect };
     case 'target':
-      return { title: choice(selectedCard!, words), detail: effect };
+      return { title: choice(selectedCard!, words), detail: aside || effect };
   }
 }

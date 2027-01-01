@@ -32,7 +32,7 @@ export function promptOf(situation: Situation, skin: Skin): { title: string; det
   const prompt = promptWith(WORDS, situation, skin);
   const { step, record, told, players, current, selectedCard, picking } = situation;
   const first = picking.picked[0];
-  if (step === 'second' && first?.startsWith('module:') && selectedCard?.kind === 'operation' && selectedCard.operation === 'transplant') {
+  if (step === 'second' && first?.startsWith('module:') && selectedCard?.kind === 'operation' && selectedCard.operation === 'transplant' && !situation.aside) {
     return { ...prompt, detail: `Se cambia por ${nameOf(Number(first.slice('module:'.length)), situation, HUMAN, skin)}` };
   }
   if (step !== 'waiting' || record?.action === 'pass') return prompt;

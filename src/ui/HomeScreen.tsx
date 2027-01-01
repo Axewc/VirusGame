@@ -5,8 +5,10 @@ import { MAX_BOTS } from '../game/turn.ts';
 import { useInstall } from '../install/useInstall';
 import { Button } from './Button.tsx';
 import { Choice } from './Choice.tsx';
+import { Gear } from './Gear.tsx';
 import { HelpSheet } from './HelpSheet.tsx';
 import { PIECES, usePieces } from './pieces.ts';
+import { SettingsSheet } from './SettingsSheet.tsx';
 import { useSkin } from './skin.ts';
 import { rem, usePalette, useTextScale, useType } from './theme.ts';
 
@@ -24,18 +26,22 @@ export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
   const { Banner } = usePieces();
   const [bots, setBots] = useState(2);
   const [helpVisible, setHelpVisible] = useState(false);
+  const [settingsVisible, setSettingsVisible] = useState(false);
   const install = useInstall();
   // Very large text must not cut a word in two.
   const { width } = useWindowDimensions();
-  const titleSize = Math.min(40, (width - 48) / 5 / useTextScale());
+  const titleSize = Math.min(40, (width - 48 - 52) / 5 / useTextScale());
 
   return (
     <ScrollView role="main" contentContainerStyle={styles.content}>
       <Banner />
       <View style={styles.intro}>
-        <Text role="heading" aria-level={1} style={[styles.title, type.title, { color: palette.text, fontSize: rem(titleSize), lineHeight: rem(titleSize * 1.1) }]}>
-          {skin.title}
-        </Text>
+        <View style={styles.top}>
+          <Text role="heading" aria-level={1} style={[styles.title, type.title, { color: palette.text, fontSize: rem(titleSize), lineHeight: rem(titleSize * 1.1) }]}>
+            {skin.title}
+          </Text>
+          <Gear onPress={() => setSettingsVisible(true)} />
+        </View>
         <Text style={[styles.lead, type.regular, { color: palette.muted }]}>{skin.lead}</Text>
       </View>
 
@@ -82,6 +88,7 @@ export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
         {install.prompt && <Button label="Instalar en este dispositivo" kind="secondary" onPress={install.prompt} />}
         {install.hint && <Text style={[styles.hint, type.regular, { color: palette.muted }]}>{install.hint}</Text>}
       </View>
+      <SettingsSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
       <HelpSheet visible={helpVisible} onClose={() => setHelpVisible(false)} />
     </ScrollView>
   );
@@ -90,7 +97,8 @@ export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 28, width: '100%', maxWidth: 460, alignSelf: 'center' },
   intro: { gap: 8 },
-  title: { letterSpacing: -0.8 },
+  top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginRight: -9 },
+  title: { flexShrink: 1, letterSpacing: -0.8 },
   lead: { fontSize: rem(18), lineHeight: rem(26) },
   skin: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 6, minHeight: 40 },
   sample: { width: 112 },

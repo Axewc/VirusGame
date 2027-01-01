@@ -2,7 +2,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { MODULES_TO_WIN } from '../../engine/rules.ts';
 import type { Module } from '../../engine/types.ts';
 import { usePulse } from '../motion.ts';
-import { ModuleSlot, type ModuleState } from '../slots.tsx';
+import { EmptySlot, ModuleSlot, type ModuleState } from '../slots.tsx';
 import type { Picking } from '../table.ts';
 import { keepColors, usePalette } from '../theme.ts';
 import { SIGN } from './colors.ts';
@@ -10,6 +10,8 @@ import { Glyph } from './Glyph.tsx';
 
 type Props = {
   system: readonly Module[];
+  /** Whose it is, by where they sit and by name. */
+  seat: number;
   owner: string;
   size: number;
   picking: Picking;
@@ -17,7 +19,7 @@ type Props = {
 };
 
 /** A player's organs on one line. */
-export function SystemLine({ system, owner, size, picking, reducedMotion }: Props) {
+export function SystemLine({ system, seat, owner, size, picking, reducedMotion }: Props) {
   const palette = usePalette();
   const empty = Math.max(0, MODULES_TO_WIN - system.length);
   const edge = `${50 / (system.length + empty)}%` as const;
@@ -28,7 +30,7 @@ export function SystemLine({ system, owner, size, picking, reducedMotion }: Prop
         <Stop key={module.id} module={module} owner={owner} size={size} picking={picking} reducedMotion={reducedMotion} />
       ))}
       {Array.from({ length: empty }, (_, i) => (
-        <View key={`empty-${i}`} style={[styles.slot, { minHeight: size }]}>
+        <EmptySlot key={`empty-${i}`} seat={i === 0 ? seat : null} style={[styles.slot, { minHeight: size }]}>
           <View
             style={{
               width: size * 0.42,
@@ -39,13 +41,13 @@ export function SystemLine({ system, owner, size, picking, reducedMotion }: Prop
               backgroundColor: palette.surface,
             }}
           />
-        </View>
+        </EmptySlot>
       ))}
     </View>
   );
 }
 
-type StopProps = Omit<Props, 'system'> & { module: Module };
+type StopProps = Omit<Props, 'system' | 'seat'> & { module: Module };
 
 /** Holds the pulse, outside what changes when a module can be chosen: only a new status makes it jump. */
 function Stop({ module, owner, size, picking, reducedMotion }: StopProps) {

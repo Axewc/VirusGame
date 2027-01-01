@@ -3,7 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { MODULES_TO_WIN } from '../../engine/rules.ts';
 import type { Color, Module, ModuleStatus } from '../../engine/types.ts';
-import { ModuleSlot } from '../slots.tsx';
+import { EmptySlot, ModuleSlot } from '../slots.tsx';
 import type { Picking } from '../table.ts';
 import { keepColors, usePalette } from '../theme.ts';
 import type { Motion } from '../timing.ts';
@@ -14,6 +14,8 @@ import { Pictogram } from './Pictogram.tsx';
 
 type BandProps = {
   system: readonly Module[];
+  /** Whose it is, by where they sit and by name. */
+  seat: number;
   owner: string;
   height: number;
   picking: Picking;
@@ -22,7 +24,7 @@ type BandProps = {
 };
 
 /** A player's system: a painted band, one stretch per module. */
-export function Band({ system, owner, height, picking, motion, changed }: BandProps) {
+export function Band({ system, seat, owner, height, picking, motion, changed }: BandProps) {
   const { text } = usePalette();
   const [width, setWidth] = useState(0);
   const empty = Math.max(0, MODULES_TO_WIN - system.length);
@@ -56,12 +58,13 @@ export function Band({ system, owner, height, picking, motion, changed }: BandPr
         </ModuleSlot>
       ))}
       {Array.from({ length: empty }, (_, i) => (
-        <View
+        <EmptySlot
           key={`empty-${i}`}
+          seat={i === 0 ? seat : null}
           style={[styles.slot, system.length + i > 0 && styles.joint]}
         >
           <Empty dimmed={choosing} />
-        </View>
+        </EmptySlot>
       ))}
       <View style={[styles.rule, { top: 0, backgroundColor: text }]} />
       <View style={[styles.rule, { bottom: 0, backgroundColor: text }]} />

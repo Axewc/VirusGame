@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Animated, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { HAND_SIZE } from '../../engine/game.ts';
 import { healthyCount, MODULES_TO_WIN } from '../../engine/rules.ts';
 import type { Player } from '../../engine/types.ts';
@@ -7,8 +7,9 @@ import { HUMAN, sentence } from '../../game/turn.ts';
 import { hush } from '../../sound/player';
 import { Live } from '../Live.tsx';
 import { useToggle } from '../motion.ts';
+import { Scroller } from '../Scroller.tsx';
 import { useSkin } from '../skin.ts';
-import { CardSlot, HandCover, playerTarget, SeatSlot } from '../slots.tsx';
+import { CardSlot, playerTarget, SeatSlot } from '../slots.tsx';
 import type { HandCard, Picking, TableProps } from '../table.ts';
 import { rem, usePalette, useTextScale, useType } from '../theme.ts';
 import type { Motion } from '../timing.ts';
@@ -64,7 +65,7 @@ export function Table(props: TableProps) {
     [record, phase, reducedMotion],
   );
   const affected = record?.effects.at(-1);
-  const busySeat = !affected ? current : phase === 'leaving' ? affected.from : affected.to;
+  const busySeat = !affected ? current : phase === 'showing' || phase === 'leaving' ? affected.from : affected.to;
   const seat =
     options.size > 0
       ? players.findIndex(
@@ -163,7 +164,6 @@ export function Table(props: TableProps) {
         }}
         style={[
           layout.hand.rows ? styles.rows : styles.cards,
-          !canPlay && styles.waiting,
           hand.length < HAND_SIZE && fullHand.width === room.width && { minHeight: fullHand.height },
         ]}
       >
@@ -172,15 +172,14 @@ export function Table(props: TableProps) {
             key={item.card.id}
             item={item}
             layout={layout.hand}
-            disabled={!canPlay}
+            drag={layout.split ? 'sideways' : layout.page ? 'none' : 'any'}
             // Cards with nowhere to go sit lower. They can still be tapped, and discarded.
-            faded={canPlay && !item.playable}
+            faded={!item.playable}
             leaving={motion?.phase === 'leaving' && motion.record.cards.some((card) => card.id === item.card.id)}
             reducedMotion={reducedMotion}
             onPress={() => onCard(item.card)}
           />
         ))}
-        {!canPlay && <HandCover />}
       </View>
       <View style={styles.actions}>
         {step === 'idle' && <Text style={[styles.message, type.strong, { color: palette.text }]}>Elige una carta</Text>}
@@ -207,7 +206,7 @@ export function Table(props: TableProps) {
     >
       {/* What the train says, read aloud from a place that never goes away. */}
       <Live text={!canPlay ? '' : step === 'idle' ? prompt.title : `${prompt.title}. ${prompt.detail}`} />
-      <ScrollView
+      <Scroller
         ref={scroll}
         role="region"
         aria-label="Mesa"
@@ -247,7 +246,7 @@ export function Table(props: TableProps) {
             {dock}
           </View>
         )}
-      </ScrollView>
+      </Scroller>
       {((!layout.page && layout.trainByHand) || trainFixed) && train}
       {!dockScrolls && dock}
     </View>
@@ -296,6 +295,7 @@ function Seat({ player, index, active, picking, layout, motion, changed, ending,
         ) : (
           <Band
             system={player.system}
+            seat={index}
             owner={mine ? 'ti' : player.name}
             height={mine ? layout.own : layout.rival}
             picking={picking}
@@ -326,7 +326,7 @@ function Count({ healthy }: { healthy: number }) {
 type HandItemProps = {
   item: HandCard;
   layout: Layout['hand'];
-  disabled: boolean;
+  drag: 'any' | 'sideways' | 'none';
   faded: boolean;
   /** It is being played or discarded. */
   leaving: boolean;
@@ -334,7 +334,7 @@ type HandItemProps = {
   onPress: () => void;
 };
 
-function HandItem({ item, layout, disabled, faded, leaving, reducedMotion, onPress }: HandItemProps) {
+function HandItem({ item, layout, drag, faded, leaving, reducedMotion, onPress }: HandItemProps) {
   const { card, selected } = item;
   const low = useToggle(faded, reducedMotion);
   const out = useToggle(leaving, reducedMotion, CARD_OUT);
@@ -343,7 +343,7 @@ function HandItem({ item, layout, disabled, faded, leaving, reducedMotion, onPre
   const drop = low.interpolate({ inputRange: [0, 1], outputRange: [0, 8] });
   if (layout.rows) {
     return (
-      <CardSlot item={item} disabled={disabled} onPress={onPress} style={selected && styles.front}>
+      <CardSlot item={item} drag={drag} onPress={onPress} style={selected && styles.front}>
         <Animated.View style={{ opacity, transform: [{ translateY: lift }] }}>
           <CardRow card={card} selected={selected} faded={faded} />
         </Animated.View>
@@ -351,7 +351,7 @@ function HandItem({ item, layout, disabled, faded, leaving, reducedMotion, onPre
     );
   }
   return (
-    <CardSlot item={item} disabled={disabled} onPress={onPress} style={selected && styles.front}>
+    <CardSlot item={item} drag={drag} onPress={onPress} style={selected && styles.front}>
       <Animated.View style={{ opacity, transform: [{ translateY: Animated.add(drop, lift) }] }}>
         <CardPlate card={card} selected={selected} faded={faded} width={layout.width} picture={layout.picture} />
       </Animated.View>
@@ -387,7 +387,6 @@ const styles = StyleSheet.create({
   dock: { width: '100%', maxWidth: 500, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 10 },
   cards: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingBottom: 8 },
   rows: { gap: 6 },
-  waiting: { opacity: 0.6 },
   front: { zIndex: 1 },
   actions: { minHeight: 74, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
   message: { fontSize: rem(16), lineHeight: rem(22), textAlign: 'center' },

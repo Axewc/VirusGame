@@ -1,22 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { legalMoves } from '../engine/moves.ts';
 import type { Action, Card } from '../engine/types.ts';
-import type { PlayRecord } from '../game/record.ts';
-import { narrow, type Target } from '../game/targeting.ts';
-import { buttonOf, describe, effectOf, shortfall, whyNot } from '../game/text.ts';
+import { HURRY, paceOf } from '../game/pace.ts';
+import { narrow, targetsOf, type Target } from '../game/targeting.ts';
+import { buttonOf, describe, effectOf, shortfall, whyNot, whyNotHere } from '../game/text.ts';
 import { HUMAN, type Session } from '../game/turn.ts';
 import { useGame } from '../game/useGame.ts';
 import { cuesOf, isAttack } from '../sound/cues.ts';
 import { hush, play } from '../sound/player';
 import { Button } from './Button.tsx';
+import { CountSheet } from './CountSheet.tsx';
+import { Flight } from './Flight.tsx';
+import { Gear } from './Gear.tsx';
+import { Ghost } from './Ghost.tsx';
 import { HelpSheet } from './HelpSheet.tsx';
+import { targetAt } from './hit.ts';
 import { Live } from './Live.tsx';
-import { buzz, tick, useReducedMotion, useScreenReader } from './motion.ts';
+import { buzz, Speed, tick, useReducedMotion, useScreenReader } from './motion.ts';
 import { usePieces } from './pieces.ts';
+import { endWithNode, PlacesContext, targetsIn, type Places } from './places.ts';
+import { usePause } from './settings.ts';
+import { SettingsSheet } from './SettingsSheet.tsx';
 import { useSkin } from './skin.ts';
 import type { Step } from './table.ts';
 import { HEADER_WIDTH, rem, usePalette, useType } from './theme.ts';
+import { useDrag, type Hit } from './useDrag.ts';
 
 type Selection =
   | { mode: 'none' }
@@ -24,6 +33,12 @@ type Selection =
   | { mode: 'discard'; cards: readonly number[] };
 
 const NOTHING: Selection = { mode: 'none' };
+const NO_REFUSAL = { target: null, times: 0, why: '' } as const;
+
+/** The first taps of a turn were meant for whatever was there before: nothing is played with them. In ms. */
+const SETTLING = 400;
+/** Holding the table this long hurries the rivals, in ms. */
+const HOLD = 300;
 
 /** Time for a screen reader to say a play. On the web there is no way to know if there is one. */
 const LISTENING = 3500;
@@ -37,13 +52,30 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const { Table, timing, sound } = usePieces();
   const reducedMotion = useReducedMotion();
   const [selection, setSelection] = useState<Selection>(NOTHING);
-  const [helpVisible, setHelpVisible] = useState(false);
-  const { game, notes, changed, broken, record, phase, told, act, skip, canPlay } = useGame(initial, skin, {
+  /** `asked` is the count, waiting for the table to be still. */
+  const [sheet, setSheet] = useState<'help' | 'settings' | 'asked' | 'count' | null>(null);
+  const close = () => setSheet(null);
+  /** For the rest of the round, with the button; or for as long as the table is held down. */
+  const [hurry, setHurry] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const hurried = hurry || holding;
+  const speed = hurried ? HURRY : 1;
+  const { game, session, notes, changed, broken, record, phase, told, act, skip, canPlay } = useGame(initial, skin, {
     timing,
     reducedMotion,
-    held: helpVisible,
+    held: sheet === 'help' || sheet === 'settings',
+    stop: sheet === 'asked' || sheet === 'count',
+    pause: usePause(),
+    hurried,
     reading: useScreenReader() ? LISTENING : 0,
   });
+  // The count has to match the table, so it opens once the play being shown is over. It never covers the end of the game.
+  const still = phase === 'settled';
+  const won = game.winner !== null;
+  useLayoutEffect(() => {
+    if (sheet === 'asked' && still) setSheet(won ? null : 'count');
+  }, [sheet, still, won]);
+  const places = useRef<Places>(new Map()).current;
 
   const me = game.players[HUMAN]!;
   const selectedCard = selection.mode === 'play' ? me.hand.find((c) => c.id === selection.card) : undefined;
@@ -53,6 +85,14 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const plays = selectedCard ? playsOf(selectedCard) : [];
   const picked = selection.mode === 'play' ? selection.picked : [];
   const targeting = narrow(plays, picked);
+  /** The play that is left, when it points at nothing: it has a button. The rest are played on what they point at. */
+  const direct = targeting.action && targetsOf(targeting.action).length === 0 ? targeting.action : null;
+  /** What the card can be dropped on. Without a target it goes to whoever it is about: you, or everybody. */
+  const droppable: ReadonlySet<Target> = !direct
+    ? targeting.options
+    : new Set(game.players.flatMap((_, i): Target[] => (direct.type !== 'install' || i === HUMAN ? [`player:${i}`] : [])));
+  const [aim, setAim] = useState<Target | null>(null);
+  const [refusal, setRefusal] = useState<{ target: Target | null; times: number; why: string }>(NO_REFUSAL);
 
   // Keyboards and screen readers: buttons go away as they are used, so focus waits at the hand.
   const restRef = useRef<ViewInstance>(null);
@@ -62,11 +102,30 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const over = game.winner !== null;
   useEffect(focusHand, [over]);
 
+  const turnAt = useRef(0);
+  useLayoutEffect(() => {
+    if (canPlay) turnAt.current = Date.now();
+  }, [canPlay]);
+  const tooSoon = () => Date.now() - turnAt.current < SETTLING;
+  useEffect(() => {
+    if (!canPlay && !over) return;
+    setHurry(false);
+    setHolding(false);
+    // «Adelantar» goes away with the focus it may have had.
+    if (Platform.OS === 'web' && document.activeElement === document.body) focusHand();
+  }, [canPlay, over]);
+
+  // A card chosen ahead of time may be gone by the time it could be played.
+  const gone = selection.mode === 'play' && !selectedCard;
+  useEffect(() => {
+    if (gone) setSelection(NOTHING);
+  }, [gone]);
+
   // Say aloud each play as it starts. At the end the web moves the focus to the result; elsewhere it has to be said.
   const [news, setNews] = useState('');
   useEffect(() => {
-    if (record) setNews(told);
-  }, [record, told]);
+    if (record && phase !== 'showing') setNews(told);
+  }, [record, phase, told]);
   const lost = over && game.winner !== HUMAN ? shortfall(me.system, skin) : '';
   const result = !over ? '' : game.winner === HUMAN ? skin.won : `${skin.rivalWon.join(game.players[game.winner!]!.name)}. ${lost}`;
   useEffect(() => {
@@ -78,7 +137,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   useEffect(() => {
     if (!record) return;
     if (phase === 'leaving' && isAttack(record)) buzz(40);
-    for (const cue of cuesOf(record, phase, sound, reducedMotion)) play(cue.sound, cue.at);
+    for (const cue of cuesOf(record, phase, sound, reducedMotion)) play(cue.sound, cue.at / speed);
   }, [record, phase]);
   useEffect(() => {
     if (!over) return;
@@ -93,20 +152,20 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     opened.current = true;
   }, [canPlay]);
 
-  // While a play is shown, a tap or a key goes on to the next one. It never plays anything.
-  const tapped = useRef<PlayRecord | null>(null);
+  // While rivals play, a tap or a key goes on to the next one. It never plays anything.
+  const rivalsTurn = !canPlay && !over;
   useEffect(() => {
-    if (Platform.OS !== 'web' || !record || helpVisible) return;
+    if (Platform.OS !== 'web' || !rivalsTurn || sheet) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
       const { target } = event;
       if (target instanceof Element && target.closest('button:not(:disabled), [role=button]:not([aria-disabled=true])')) return;
       event.preventDefault();
-      skip(record);
+      skip();
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [record, helpVisible, skip]);
+  }, [rivalsTurn, sheet, skip]);
 
   // The last tap to skip a play must not land on the buttons that take its place.
   const endedAt = useRef(0);
@@ -117,40 +176,94 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     if (Date.now() - endedAt.current > 400) go();
   };
 
-  const commit = (action: Action) => {
+  const commit = (action: Action): boolean => {
+    if (tooSoon()) return false;
     tick();
-    setSelection(NOTHING);
+    select(NOTHING);
     focusHand();
     act(action);
+    return true;
+  };
+
+  const select = (next: Selection) => {
+    setSelection(next);
+    setRefusal(NO_REFUSAL);
   };
 
   const choose = (next: Selection) => {
-    setSelection(next);
+    select(next);
     focusHand();
   };
 
   const tapCard = (card: Card) => {
+    if (drag.justEnded()) return;
     tick();
     if (selection.mode === 'discard') {
       const { cards } = selection;
       const next = cards.includes(card.id) ? cards.filter((id) => id !== card.id) : [...cards, card.id];
-      setSelection(next.length > 0 ? { mode: 'discard', cards: next } : NOTHING);
+      select(next.length > 0 ? { mode: 'discard', cards: next } : NOTHING);
     } else {
-      setSelection(card.id === selectedCard?.id ? NOTHING : { mode: 'play', card: card.id, picked: [] });
+      select(card.id === selectedCard?.id ? NOTHING : { mode: 'play', card: card.id, picked: [] });
     }
   };
 
-  const pick = (target: Target) => {
-    if (selection.mode !== 'play') return;
+  /** Whether that was all it took to play it. */
+  const pick = (target: Target): boolean => {
+    if (selection.mode !== 'play' || tooSoon()) return false;
     const next = [...selection.picked, target];
     const { action } = narrow(plays, next);
-    if (action) {
-      commit(action);
-    } else {
-      tick();
-      choose({ ...selection, picked: next });
-    }
+    if (action) return commit(action);
+    tick();
+    choose({ ...selection, picked: next });
+    return false;
   };
+
+  const refuse = (target: Target) => {
+    if (!selectedCard || !target.startsWith('module:')) return;
+    tick();
+    setRefusal(({ times }) => ({ target, times: times + 1, why: whyNotHere(selectedCard, Number(target.slice('module:'.length)), game, skin) }));
+  };
+
+  const beforeDrag = useRef<Selection>(NOTHING);
+  const { drag, ghost } = useDrag(places, {
+    options: () => droppable,
+    onLift: (card) => {
+      tick();
+      beforeDrag.current = selection;
+      // The focus stays on the card: on the web, moving it here would end the drag.
+      // A card that takes two targets keeps the first one.
+      if (selection.mode !== 'play' || selection.card !== card) select({ mode: 'play', card, picked: [] });
+    },
+    onAim: (hit) => {
+      setRefusal(NO_REFUSAL);
+      setAim(hit?.allowed ? hit.target : null);
+    },
+    onDrop: (hit) => dropOn(hit),
+    onCancel: () => select(beforeDrag.current),
+    reducedMotion,
+  });
+  /** Letting go over nothing is changing one's mind. In the turn of somebody else, the card stays chosen. */
+  const dropOn = (hit: Hit): boolean => {
+    if (!canPlay || tooSoon()) return false;
+    if (hit?.allowed) return direct ? commit(direct) : pick(hit.target);
+    if (hit) refuse(hit.target);
+    else if (picked.length === 0) select(NOTHING);
+    return false;
+  };
+
+  const choosing = canPlay && selection.mode === 'play';
+  const hold = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> | undefined; long: boolean } | null>(null);
+  const letGo = () => {
+    clearTimeout(hold.current?.timer);
+    const was = hold.current;
+    hold.current = null;
+    setHolding(false);
+    return was;
+  };
+  useEffect(() => () => clearTimeout(hold.current?.timer), []);
+
+  const aimed = aim && targeting.options.has(aim) ? narrow(plays, [...picked, aim]).action : null;
+  const aside = refusal.why || (aimed ? describe(aimed, game, HUMAN, skin, true) : '');
 
   const effectOfTap = (target: Target) => {
     const { action } = narrow(plays, [...picked, target]);
@@ -167,12 +280,13 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
           ? 'idle'
           : plays.length === 0
             ? 'stuck'
-            : targeting.action || targeting.options.size === 0
+            : direct || targeting.options.size === 0
               ? 'ready'
               : picked.length > 0
                 ? 'second'
                 : 'target';
 
+  const lifted = ghost && me.hand.find((card) => card.id === ghost.card);
   return (
     <View role="main" style={styles.screen}>
       <Text role="heading" aria-level={1} style={styles.hidden}>
@@ -181,51 +295,120 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
       <Live text={news} />
       <View style={[styles.header, { maxWidth: HEADER_WIDTH[skin.id] }]}>
         <HeaderButton label="Salir" onPress={onExit} />
-        <Text style={[styles.deck, type.regular, { color: palette.muted }]}>
-          Mazo {game.deck.length} · Descarte {game.discardPile.length}
-        </Text>
-        <HeaderButton label="Ayuda" onPress={() => setHelpVisible(true)} />
+        <Pressable
+          role="button"
+          aria-label={`Mazo ${game.deck.length}, descarte ${game.discardPile.length}. Ver qué cartas faltan`}
+          onPress={() => setSheet(still ? 'count' : 'asked')}
+          style={styles.deck}
+        >
+          <Text style={[styles.deckText, type.medium, { color: palette.text }]}>
+            {sheet === 'asked' ? 'Abriendo…' : `Mazo ${game.deck.length} · Descarte ${game.discardPile.length}`}
+          </Text>
+        </Pressable>
+        <View style={styles.tools}>
+          <HeaderButton label="Ayuda" onPress={() => setSheet('help')} />
+          <Gear onPress={() => setSheet('settings')} />
+        </View>
       </View>
-      {/* A drag still scrolls: only a tap that nothing else takes gets here. */}
-      <View
-        style={styles.table}
-        onStartShouldSetResponder={() => record !== null}
-        onResponderGrant={() => {
-          tapped.current = record;
-        }}
-        onResponderRelease={() => {
-          if (tapped.current) skip(tapped.current);
-        }}
-      >
-        <Table
-          players={game.players}
-          notes={notes}
-          current={game.current}
-          winner={game.winner}
-          record={record}
-          phase={phase}
-          told={told}
-          changed={changed}
-          broken={broken}
-          step={step}
-          selectedCard={selectedCard}
-          proposal={targeting.action ? describe(targeting.action, game, HUMAN, skin, true) : ''}
-          reason={step === 'stuck' ? whyNot(selectedCard!, game, skin) : ''}
-          shortfall={lost}
-          picking={{ options: targeting.options, picked, effect: effectOfTap, onPick: pick }}
-          hand={me.hand.map((card) => ({
-            card,
-            selected: selection.mode === 'discard' ? selection.cards.includes(card.id) : selectedCard?.id === card.id,
-            playable: playsOf(card).length > 0,
-          }))}
-          canPlay={canPlay}
-          reducedMotion={reducedMotion}
-          onCard={tapCard}
-          restRef={restRef}
-          buttons={buttons()}
-        />
-      </View>
-      <HelpSheet visible={helpVisible} onClose={() => setHelpVisible(false)} />
+      <PlacesContext value={places}>
+        <Speed value={speed}>
+          {/* A scroll still scrolls: only a tap that nothing else takes gets here. And a card that is dragged. */}
+          <View
+            style={styles.table}
+            onStartShouldSetResponderCapture={(event) => {
+              endWithNode(event);
+              drag.press(event);
+              return false;
+            }}
+            onMoveShouldSetResponderCapture={(event) => !over && selection.mode !== 'discard' && drag.wants(event)}
+            // On a phone app, taking the touch here would stop the lists inside from scrolling.
+            onStartShouldSetResponder={() => rivalsTurn || (choosing && Platform.OS === 'web')}
+            // Nor does the menu of a long press take it away.
+            onResponderTerminationRequest={() => !drag.active() && !hold.current?.long}
+            onResponderGrant={(event) => {
+              if (drag.wants(event)) return drag.start(event);
+              const { pageX: x, pageY: y } = event.nativeEvent;
+              const press = { x, y, timer: undefined as ReturnType<typeof setTimeout> | undefined, long: false };
+              if (rivalsTurn) {
+                press.timer = setTimeout(() => {
+                  press.long = true;
+                  setHolding(true);
+                }, HOLD);
+              }
+              hold.current = press;
+            }}
+            onResponderMove={drag.move}
+            {...({
+              onContextMenu: (event: { preventDefault: () => void }) => {
+                if (hold.current || drag.active()) event.preventDefault();
+              },
+            } as object)}
+            // A touch the system takes away also ends, with no fingers left: that one must not play the card.
+            onResponderEnd={(event) => {
+              if (event.nativeEvent.touches.length > 0) drag.drop(event);
+            }}
+            onResponderRelease={(event) => {
+              drag.drop(event);
+              const press = letGo();
+              if (!press || press.long) return;
+              if (rivalsTurn) return skip();
+              // The last tap to skip may come when it is already the person's turn.
+              if (!choosing || tooSoon()) return;
+              // Something that is no use says why; anywhere else, the card goes back.
+              const hit = targetAt({ x: press.x, y: press.y }, targetsIn(places), new Set());
+              if (hit && targeting.options.size > 0) refuse(hit.target);
+              else select(NOTHING);
+            }}
+            onResponderTerminate={() => {
+              letGo();
+              drag.cancel();
+            }}
+          >
+            <Table
+              players={game.players}
+              notes={notes}
+              current={game.current}
+              winner={game.winner}
+              record={record}
+              phase={phase}
+              told={told}
+              changed={changed}
+              broken={broken}
+              step={step}
+              selectedCard={selectedCard}
+              proposal={direct ? describe(direct, game, HUMAN, skin, true) : ''}
+              reason={step === 'stuck' ? whyNot(selectedCard!, game, skin) : ''}
+              aside={aside}
+              shortfall={lost}
+              picking={{ options: targeting.options, picked, effect: effectOfTap, onPick: pick, refused: refusal }}
+              hand={me.hand.map((card) => ({
+                card,
+                selected: selection.mode === 'discard' ? selection.cards.includes(card.id) : selectedCard?.id === card.id,
+                playable: !canPlay || playsOf(card).length > 0,
+                lifted: ghost?.card === card.id,
+              }))}
+              canPlay={canPlay}
+              reducedMotion={reducedMotion}
+              onCard={tapCard}
+              restRef={restRef}
+              buttons={buttons()}
+            />
+            {record && record.players[0] !== HUMAN && record.cards.length > 0 && (
+              <Flight
+                key={`${record.players[0]} ${record.cards[0]!.id}`}
+                record={record}
+                showing={phase === 'showing'}
+                duration={paceOf(record, timing(record), { rivals: game.players.length - 1, reducedMotion }).show / speed}
+                reducedMotion={reducedMotion}
+              />
+            )}
+          </View>
+        </Speed>
+      </PlacesContext>
+      {lifted && <Ghost key={lifted.id} card={lifted} ghost={ghost} aimed={aim !== null} reducedMotion={reducedMotion} />}
+      <HelpSheet visible={sheet === 'help'} onClose={close} />
+      <SettingsSheet visible={sheet === 'settings'} onClose={close} />
+      <CountSheet visible={sheet === 'count'} onClose={close} session={session} />
     </View>
   );
 
@@ -238,7 +421,15 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
         </View>
       );
     }
-    if (!canPlay) return null;
+    if (!canPlay) {
+      // Not after your own play: the second tap of a double one would land on it.
+      if (game.current === HUMAN) return null;
+      return (
+        <View style={styles.buttons}>
+          <Button label="Adelantar" kind="secondary" pressed={hurry} onPress={() => setHurry(!hurry)} />
+        </View>
+      );
+    }
     if (selection.mode === 'discard') {
       const { cards } = selection;
       return (
@@ -252,14 +443,13 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
       );
     }
     if (!selectedCard) return null;
-    const { action } = targeting;
     return (
       <View style={styles.buttons}>
-        {action && <Button label={buttonOf(action, game, skin)} onPress={() => commit(action)} />}
+        {direct && <Button label={buttonOf(direct, game, skin)} onPress={() => commit(direct)} />}
         <Button
           label="Descartar"
           kind="secondary"
-          onPress={() => choose({ mode: 'discard', cards: [selectedCard.id] })}
+          onPress={() => !tooSoon() && choose({ mode: 'discard', cards: [selectedCard.id] })}
         />
       </View>
     );
@@ -276,7 +466,7 @@ function HeaderButton({ label, onPress }: { label: string; onPress: () => void }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, width: '100%' },
-  table: { flex: 1 },
+  table: { flex: 1, userSelect: 'none' } as object,
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -286,9 +476,12 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  headerButton: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
+  headerButton: { minHeight: 44, minWidth: 56, alignItems: 'center', justifyContent: 'center' },
   headerLabel: { fontSize: rem(16), userSelect: 'none' },
-  deck: { flexShrink: 1, textAlign: 'center', fontSize: rem(14), fontVariant: ['tabular-nums'] },
+  tools: { flexDirection: 'row', alignItems: 'center' },
+  deck: { flexShrink: 1, minHeight: 44, paddingHorizontal: 6, paddingVertical: 4, justifyContent: 'center' },
+  // Underlined: it opens something, and does not look like the other buttons.
+  deckText: { textAlign: 'center', fontSize: rem(14), fontVariant: ['tabular-nums'], textDecorationLine: 'underline', userSelect: 'none' },
   hidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
 });

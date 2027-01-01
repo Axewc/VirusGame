@@ -11,6 +11,7 @@ export type Skin = {
   readonly title: string;
   readonly lead: string;
   readonly kinds: Record<Card['kind'], string>;
+  readonly plurals: Record<Card['kind'], string>;
   readonly colors: Record<Color, string>;
   /** The article of each color. Its status agrees with it. */
   readonly articles: Record<Color, Article>;
@@ -82,6 +83,7 @@ export const SKINS: Record<SkinId, Skin> = {
     title: 'Cyber Systems',
     lead: 'Completa tu línea de cuatro módulos antes de que te la infecten.',
     kinds: { module: 'Módulo', malware: 'Malware', defense: 'Defensa', operation: 'Operación' },
+    plurals: { module: 'Módulos', malware: 'Malware', defense: 'Defensas', operation: 'Operaciones' },
     colors: { blue: 'Nube', red: 'Procesador', green: 'Disco', yellow: 'Energía', wild: 'Comodín' },
     articles: { blue: 'la', red: 'el', green: 'el', yellow: 'la', wild: 'el' },
     status: { healthy: 'sano', infected: 'infectado', protected: 'protegido', immunized: 'inmune' },
@@ -136,6 +138,7 @@ export const SKINS: Record<SkinId, Skin> = {
     title: 'Garantía Anulada',
     lead: 'Entrega tu orden con cuatro piezas que funcionen antes de que te las infesten.',
     kinds: { module: 'Pieza', malware: 'Plaga', defense: 'Sello', operation: 'Servicio' },
+    plurals: { module: 'Piezas', malware: 'Plagas', defense: 'Sellos', operation: 'Servicios' },
     colors: { blue: 'Pantalla', red: 'Batería', green: 'Ventilador', yellow: 'Bocina', wild: 'Genérica' },
     articles: { blue: 'la', red: 'la', green: 'el', yellow: 'la', wild: 'la' },
     status: { healthy: 'sano', infected: 'infestado', protected: 'sellado', immunized: 'garantizado' },
@@ -194,6 +197,7 @@ export const SKINS: Record<SkinId, Skin> = {
     title: 'Contagio Cero',
     lead: 'Completa un cuerpo con cuatro órganos sanos antes de que te lo contagien.',
     kinds: { module: 'Órgano', malware: 'Virus', defense: 'Medicina', operation: 'Tratamiento' },
+    plurals: { module: 'Órganos', malware: 'Virus', defense: 'Medicinas', operation: 'Tratamientos' },
     colors: { blue: 'Pulmones', red: 'Corazón', green: 'Riñón', yellow: 'Cerebro', wild: 'Comodín' },
     articles: { blue: 'los', red: 'el', green: 'el', yellow: 'el', wild: 'el' },
     status: { healthy: 'sano', infected: 'infectado', protected: 'vacunado', immunized: 'inmune' },

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Animated, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { HAND_SIZE } from '../../engine/game.ts';
 import type { Player } from '../../engine/types.ts';
 import { HUMAN, sentence } from '../../game/turn.ts';
 import { Live } from '../Live.tsx';
 import { useToggle } from '../motion.ts';
+import { Scroller } from '../Scroller.tsx';
 import { useSkin } from '../skin.ts';
-import { CardSlot, HandCover, playerTarget, SeatSlot } from '../slots.tsx';
+import { CardSlot, playerTarget, SeatSlot } from '../slots.tsx';
 import type { HandCard, TableProps } from '../table.ts';
 import { rem, usePalette, useTextScale, useType } from '../theme.ts';
 import { CardPlate, CardRow } from './CardFace.tsx';
@@ -53,7 +54,7 @@ export function Table(props: TableProps) {
       ? players.findIndex(
           (player, i) => options.has(playerTarget(i)) || player.system.some((m) => options.has(`module:${m.id}`)),
         )
-      : (winner ?? (!affected ? current : phase === 'leaving' ? affected.from : affected.to));
+      : (winner ?? (!affected ? current : phase === 'showing' || phase === 'leaving' ? affected.from : affected.to));
   // Where the hand scrolls too, the sign stays in sight while it says what to choose or what happened.
   const signFixed = !over && layout.loose && (options.size > 0 || record !== null);
   const toDock = page && !split && canPlay && options.size === 0;
@@ -140,7 +141,7 @@ export function Table(props: TableProps) {
       {...prompt}
       tag="Turno"
       name={players[current]!.name}
-      closed={record?.action === 'forceDiscard' && phase !== 'leaving' && (reducedMotion ? 'still' : 'turning')}
+      closed={record?.action === 'forceDiscard' && phase !== 'leaving' && phase !== 'showing' && (reducedMotion ? 'still' : 'turning')}
       lines={layout.signLines}
       plays={historyOpen ? plays : undefined}
       room={layout.history}
@@ -179,13 +180,12 @@ export function Table(props: TableProps) {
               key={item.card.id}
               item={item}
               layout={layout.hand}
-              disabled={!canPlay}
+              drag={split ? 'sideways' : page ? 'none' : 'any'}
               leaving={motion?.phase === 'leaving' && motion.record.cards.some((card) => card.id === item.card.id)}
               reducedMotion={reducedMotion}
               onPress={() => onCard(item.card)}
             />
           ))}
-          {!canPlay && <HandCover />}
         </View>
         <View style={styles.actions}>
           {step === 'idle' && <Text style={[styles.message, type.strong, { color: palette.text }]}>Elige una carta</Text>}
@@ -205,7 +205,7 @@ export function Table(props: TableProps) {
     >
       {/* What the sign says, read aloud from a place that never goes away. */}
       <Live text={!canPlay ? '' : step === 'idle' ? prompt.title : `${prompt.title}. ${prompt.detail}`} />
-      <ScrollView
+      <Scroller
         ref={scroll}
         role="region"
         aria-label="Mesa"
@@ -245,7 +245,7 @@ export function Table(props: TableProps) {
             )}
           </>
         )}
-      </ScrollView>
+      </Scroller>
       {signFixed && (
         <View style={counter}>
           <View style={styles.inner}>{sign}</View>
@@ -259,24 +259,24 @@ export function Table(props: TableProps) {
 type HandItemProps = {
   item: HandCard;
   layout: Layout['hand'];
-  disabled: boolean;
+  drag: 'any' | 'sideways' | 'none';
   /** It is being played or discarded. */
   leaving: boolean;
   reducedMotion: boolean;
   onPress: () => void;
 };
 
-function HandItem({ item, layout, disabled, leaving, reducedMotion, onPress }: HandItemProps) {
+function HandItem({ item, layout, drag, leaving, reducedMotion, onPress }: HandItemProps) {
   const { card, selected, playable } = item;
   // Cards with nowhere to go sit lower. They can still be tapped, and discarded.
-  const stuck = !disabled && !playable;
+  const stuck = !playable;
   const up = useToggle(selected, reducedMotion);
   const low = useToggle(stuck && !selected, reducedMotion);
   const out = useToggle(leaving, reducedMotion, CARD_OUT);
   const by = (progress: Animated.Value, distance: number) =>
     progress.interpolate({ inputRange: [0, 1], outputRange: [0, distance] });
   const place = layout.rows ? by(out, -36) : Animated.add(Animated.add(by(up, -8), by(low, 7)), by(out, -36));
-  const face = { card, selected, faded: (disabled && !leaving) || stuck };
+  const face = { card, selected, faded: stuck };
   return (
     <Animated.View
       style={[
@@ -284,7 +284,7 @@ function HandItem({ item, layout, disabled, leaving, reducedMotion, onPress }: H
         { opacity: out.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: place }] },
       ]}
     >
-      <CardSlot item={item} disabled={disabled} onPress={onPress} style={undefined}>
+      <CardSlot item={item} drag={drag} onPress={onPress} style={undefined}>
         {layout.rows ? (
           <CardRow {...face} height={layout.height} />
         ) : (

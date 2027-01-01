@@ -20,7 +20,14 @@ export type Step =
   | 'target'
   | 'second';
 
-export type HandCard = { readonly card: Card; readonly selected: boolean; readonly playable: boolean };
+export type HandCard = {
+  readonly card: Card;
+  readonly selected: boolean;
+  /** False only when it is known that it has nowhere to go: in the turn of the person. */
+  readonly playable: boolean;
+  /** It is under the finger, and its place in the hand is empty. */
+  readonly lifted: boolean;
+};
 
 /** What can be tapped on the table right now. */
 export type Picking = {
@@ -29,6 +36,8 @@ export type Picking = {
   /** What tapping it does: "Infectar", or just "Elegir" when it takes more taps. */
   readonly effect: (target: Target) => string;
   readonly onPick: (target: Target) => void;
+  /** The last one tapped that cannot be chosen, and how many times that has happened. */
+  readonly refused: { readonly target: Target | null; readonly times: number };
 };
 
 /** Everything a theme needs to draw the table. What can be tapped, and when, is not up to it. */
@@ -41,7 +50,7 @@ export type TableProps = {
   /** The play being shown, and how far along it is. Null when nothing is happening. */
   readonly record: PlayRecord | null;
   readonly phase: Phase;
-  /** That play as a sentence. */
+  /** That play as a sentence. While its card is shown, only which one it is. */
   readonly told: string;
   /** Modules that rivals changed since the person last played. */
   readonly changed: readonly number[];
@@ -53,6 +62,8 @@ export type TableProps = {
   readonly proposal: string;
   /** Why that card cannot be played. */
   readonly reason: string;
+  /** What dropping the card there would do, or why it cannot be played on what was just tapped. */
+  readonly aside: string;
   /** What the person was missing when somebody else won. */
   readonly shortfall: string;
   readonly picking: Picking;

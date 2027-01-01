@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import { Pressable, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Pressable, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { healthyCount, MODULES_TO_WIN } from '../engine/rules.ts';
 import type { Module, Player } from '../engine/types.ts';
 import type { Target } from '../game/targeting.ts';
 import { agree, moduleLabel } from '../game/text.ts';
+import { useReducedMotion, useShake } from './motion.ts';
+import { usePlace } from './places.ts';
 import { useSkin } from './skin.ts';
 import type { HandCard, Picking } from './table.ts';
 import { framed } from './theme.ts';
@@ -26,9 +28,11 @@ type ModuleSlotProps = {
 
 /** A module on the table. Only what can be chosen right now is a button. */
 export function ModuleSlot({ module, owner, picking, changed = false, broken = false, style, children }: ModuleSlotProps) {
-  const { options, picked: all, effect, onPick } = picking;
+  const { options, picked: all, effect, onPick, refused } = picking;
   const target: Target = `module:${module.id}`;
   const available = options.has(target);
+  const place = usePlace(target as `module:${number}`);
+  const shift = useShake(refused.target === target ? refused.times : 0, useReducedMotion());
   const picked = all.includes(target);
   const choosing = [...options].some((option) => option.startsWith('module:'));
   const skin = useSkin();
@@ -36,13 +40,13 @@ export function ModuleSlot({ module, owner, picking, changed = false, broken = f
   const content = children({ available, picked, dimmed: choosing && !available && !picked });
   if (!available) {
     return (
-      <View role="img" aria-label={label} style={style}>
+      <Animated.View ref={place} role="img" aria-label={label} style={[style, { transform: [{ translateX: shift }] }]}>
         {content}
-      </View>
+      </Animated.View>
     );
   }
   return (
-    <Pressable {...framed} role="button" aria-label={`${effect(target)}: ${label}`} onPress={() => onPick(target)} style={style}>
+    <Pressable {...framed} ref={place} role="button" aria-label={`${effect(target)}: ${label}`} onPress={() => onPick(target)} style={style}>
       {content}
     </Pressable>
   );
@@ -50,23 +54,39 @@ export function ModuleSlot({ module, owner, picking, changed = false, broken = f
 
 type CardSlotProps = {
   item: HandCard;
-  disabled: boolean;
+  /** How a finger can drag it. Where the whole table scrolls there is only sideways, or not at all. */
+  drag: 'any' | 'sideways' | 'none';
   onPress: () => void;
   style: StyleProp<ViewStyle>;
   children: ReactNode;
 };
 
 /** A card in hand. The theme writes its kind and its name inside, and they are what is read aloud. */
-export function CardSlot({ item, disabled, onPress, style, children }: CardSlotProps) {
+export function CardSlot({ item, drag, onPress, style, children }: CardSlotProps) {
+  const place = usePlace(drag === 'none' ? null : `card:${item.card.id}`, drag === 'sideways');
+  const touch = { touchAction: ({ any: 'none', sideways: 'pan-y', none: 'auto' } as const)[drag] } as object;
   return (
-    <Pressable {...(item.selected && framed)} role="button" aria-pressed={item.selected} disabled={disabled} onPress={onPress} style={style}>
+    <Pressable
+      {...(item.selected && framed)}
+      ref={place}
+      role="button"
+      aria-pressed={item.selected}
+      onPress={onPress}
+      style={[style, touch, item.lifted && { opacity: 0.25 }]}
+    >
       {children}
     </Pressable>
   );
 }
 
-/** Goes over the hand while it cannot be used: a disabled button swallows the taps that skip a play. */
-export const HandCover = () => <View aria-hidden style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 2 }} />;
+/** Where the next module of a player will go. */
+export function EmptySlot({ seat, style, children }: { seat: number | null; style: StyleProp<ViewStyle>; children: ReactNode }) {
+  return (
+    <View ref={usePlace(seat === null ? null : `empty:${seat}`)} style={style}>
+      {children}
+    </View>
+  );
+}
 
 type SeatSlotProps = {
   player: Player;
@@ -87,15 +107,17 @@ export function SeatSlot({ player, index, active, picking, style, onLayout, chil
   const healthy = Math.min(healthyCount(player.system), MODULES_TO_WIN);
   const label = `${player.name}, ${healthy} de ${MODULES_TO_WIN} ${things}s ${agree('sanos', skin)}${healthy === MODULES_TO_WIN - 1 ? `, a ${skin.feminine ? 'una' : 'uno'} de ganar` : ''}${active ? ', tiene el turno' : ''}`;
   const target = playerTarget(index);
+  const place = usePlace(`seat:${index}`);
   if (!picking.options.has(target)) {
     return (
-      <View role="group" aria-label={label} style={style} onLayout={onLayout}>
+      <View ref={place} role="group" aria-label={label} style={style} onLayout={onLayout}>
         {children}
       </View>
     );
   }
   return (
     <Pressable
+      ref={place}
       role="button"
       aria-label={`${picking.effect(target)}: ${label}`}
       onPress={() => picking.onPick(target)}
