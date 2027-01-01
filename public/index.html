@@ -51,6 +51,23 @@
         outline-offset: 8px !important;
         box-shadow: 0 0 0 12px #1b1d22 !important;
       }
+      /* Inside of its frame, and above the drawing, which would cover an outline. */
+      [data-double-ring] [data-inset-ring] :focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      [data-inset-ring] :focus-visible::after {
+        content: '';
+        position: absolute;
+        inset: 5px;
+        z-index: 1;
+        border: 3px dashed light-dark(#22162b, #fff8ef);
+        pointer-events: none;
+      }
+      /* A whole lot: above the name. */
+      [data-inset-ring] :not([data-framed]):focus-visible::after {
+        bottom: calc(1.7rem + 5px);
+      }
       [data-double-ring] [data-on-dark]:focus-visible {
         box-shadow: none !important;
       }

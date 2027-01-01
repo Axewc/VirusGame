@@ -15,17 +15,18 @@ import { Flight } from './Flight.tsx';
 import { Gear } from './Gear.tsx';
 import { Ghost } from './Ghost.tsx';
 import { HelpSheet } from './HelpSheet.tsx';
-import { targetAt } from './hit.ts';
+import { targetAt, type Point } from './hit.ts';
 import { Live } from './Live.tsx';
 import { buzz, Speed, tick, useReducedMotion, useScreenReader } from './motion.ts';
 import { usePieces } from './pieces.ts';
-import { endWithNode, PlacesContext, targetsIn, type Places } from './places.ts';
+import { cardsIn, endWithNode, PlacesContext, targetsIn, type Places } from './places.ts';
 import { usePause } from './settings.ts';
 import { SettingsSheet } from './SettingsSheet.tsx';
 import { useSkin } from './skin.ts';
 import type { Step } from './table.ts';
 import { HEADER_WIDTH, rem, usePalette, useType } from './theme.ts';
 import { useDrag, type Hit } from './useDrag.ts';
+import { useKeys } from './useKeys.ts';
 
 type Selection =
   | { mode: 'none' }
@@ -60,7 +61,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const [holding, setHolding] = useState(false);
   const hurried = hurry || holding;
   const speed = hurried ? HURRY : 1;
-  const { game, session, notes, changed, broken, record, phase, told, act, skip, canPlay } = useGame(initial, skin, {
+  const { game, session, notes, changed, broken, record, last, round, phase, told, act, skip, canPlay } = useGame(initial, skin, {
     timing,
     reducedMotion,
     held: sheet === 'help' || sheet === 'settings',
@@ -141,7 +142,8 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   }, [record, phase]);
   useEffect(() => {
     if (!over) return;
-    if (reducedMotion) play(sound.stillEnd);
+    if (game.winner !== HUMAN && sound.lost) play(sound.lost);
+    else if (reducedMotion) play(sound.stillEnd);
     else play(sound.end.sound, sound.end.at);
     buzz(200);
   }, [over]);
@@ -176,8 +178,11 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     if (Date.now() - endedAt.current > 400) go();
   };
 
-  const commit = (action: Action): boolean => {
+  const launch = useRef<Point | null>(null);
+  const commit = (action: Action, from?: Point): boolean => {
     if (tooSoon()) return false;
+    const held = 'card' in action ? cardsIn(places).get(action.card) : undefined;
+    launch.current = from ?? (held ? { x: held.x + held.width / 2, y: held.y + held.height / 2 } : null);
     tick();
     select(NOTHING);
     focusHand();
@@ -198,22 +203,25 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const tapCard = (card: Card) => {
     if (drag.justEnded()) return;
     tick();
+    if (sound.lift) play(sound.lift);
     if (selection.mode === 'discard') {
       const { cards } = selection;
       const next = cards.includes(card.id) ? cards.filter((id) => id !== card.id) : [...cards, card.id];
       select(next.length > 0 ? { mode: 'discard', cards: next } : NOTHING);
     } else {
+      if (canPlay) keys.chosen();
       select(card.id === selectedCard?.id ? NOTHING : { mode: 'play', card: card.id, picked: [] });
     }
   };
 
   /** Whether that was all it took to play it. */
-  const pick = (target: Target): boolean => {
+  const pick = (target: Target, from?: Point): boolean => {
     if (selection.mode !== 'play' || tooSoon()) return false;
     const next = [...selection.picked, target];
     const { action } = narrow(plays, next);
-    if (action) return commit(action);
+    if (action) return commit(action, from);
     tick();
+    keys.chosen();
     choose({ ...selection, picked: next });
     return false;
   };
@@ -229,6 +237,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     options: () => droppable,
     onLift: (card) => {
       tick();
+      if (sound.lift) play(sound.lift);
       beforeDrag.current = selection;
       // The focus stays on the card: on the web, moving it here would end the drag.
       // A card that takes two targets keeps the first one.
@@ -238,20 +247,26 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
       setRefusal(NO_REFUSAL);
       setAim(hit?.allowed ? hit.target : null);
     },
-    onDrop: (hit) => dropOn(hit),
+    onDrop: (hit, at) => dropOn(hit, at),
     onCancel: () => select(beforeDrag.current),
     reducedMotion,
   });
   /** Letting go over nothing is changing one's mind. In the turn of somebody else, the card stays chosen. */
-  const dropOn = (hit: Hit): boolean => {
+  const dropOn = (hit: Hit, at: Point): boolean => {
     if (!canPlay || tooSoon()) return false;
-    if (hit?.allowed) return direct ? commit(direct) : pick(hit.target);
+    if (hit?.allowed) return direct ? commit(direct, at) : pick(hit.target, at);
     if (hit) refuse(hit.target);
     else if (picked.length === 0) select(NOTHING);
     return false;
   };
 
   const choosing = canPlay && selection.mode === 'play';
+  const keys = useKeys(places, {
+    options: targeting.options,
+    choice: choosing ? [selection.card, ...picked].join(' ') : null,
+    hand: restRef,
+    onBack: () => select(NOTHING),
+  });
   const hold = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> | undefined; long: boolean } | null>(null);
   const letGo = () => {
     clearTimeout(hold.current?.timer);
@@ -380,13 +395,17 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
               reason={step === 'stuck' ? whyNot(selectedCard!, game, skin) : ''}
               aside={aside}
               shortfall={lost}
-              picking={{ options: targeting.options, picked, effect: effectOfTap, onPick: pick, refused: refusal }}
+              picking={{ options: targeting.options, picked, effect: effectOfTap, onPick: (target) => pick(target), refused: refusal }}
               hand={me.hand.map((card) => ({
                 card,
                 selected: selection.mode === 'discard' ? selection.cards.includes(card.id) : selectedCard?.id === card.id,
                 playable: !canPlay || playsOf(card).length > 0,
                 lifted: ghost?.card === card.id,
               }))}
+              last={last}
+              round={round}
+              pelted={session.pelted}
+              launch={launch}
               canPlay={canPlay}
               reducedMotion={reducedMotion}
               onCard={tapCard}

@@ -24,12 +24,20 @@ const the = (color: Color, skin: Skin) => `${skin.articles[color]} ${skin.colors
 const owned = (whose: 'tu' | 'su', color: Color, skin: Skin) =>
   `${whose}${skin.articles[color] === 'los' ? 's' : ''} ${skin.colors[color]}`;
 
-/** "sanos", "sanas": a word about several modules. */
-export const agree = (word: string, skin: Skin) => (skin.feminine ? word.replace(/o(s?)$/, 'a$1') : word);
+/** "sanos", "sanas", "con techo": how several modules that count are. */
+export const healthyOnes = (skin: Skin) => {
+  const word = skin.status.healthy;
+  return agree(word.includes(' ') ? word : `${word}s`, skin);
+};
+
+/** A word about a module, or about several. */
+export const agree = (word: string, skin: Skin) =>
+  skin.feminine && !word.includes(' ') ? word.replace(/o(s?)$/, 'a$1') : word;
 
 function statusOf(module: Module, skin: Skin): string {
   const word = skin.status[module.status];
   const article = skin.articles[module.color];
+  if (word.includes(' ')) return word;
   if (article === 'los') return `${word}s`;
   return article === 'la' ? word.replace(/o$/, 'a') : word;
 }
@@ -81,8 +89,10 @@ export const effectOf = (action: Action, state: GameState, skin: Skin): string =
 export function describe(action: Action, state: GameState, viewer: number, skin: Skin, proposed = false): string {
   const [you, they, todo] = verbOf(action, state, skin);
   const verb = proposed ? todo : state.current === viewer ? you : they;
-  const thing = objectOf(action, state, viewer, skin);
-  return `${verb} ${thing}`.trim().replace(/ de el /, ' del ').replace(/ a el /, ' al ');
+  const names = objectOf(action, state, viewer, skin);
+  // "a la Pantalla y al Ventilador": every name takes the word the verb ends in.
+  const thing = list(verb.endsWith(' a') ? names.map((name, i) => (i === 0 ? name : `a ${name}`)) : names);
+  return `${verb} ${thing}`.trim().replace(/ de el /g, ' del ').replace(/ a el /g, ' al ');
 }
 
 /** What a rival is about to do, before it is known how it ends. Never which cards they throw away. */
@@ -104,7 +114,13 @@ export function nameOf(id: number, state: Pick<GameState, 'players' | 'current'>
   return `${the(color, skin)} de ${state.players[found.player]!.name}`;
 }
 
-function objectOf(action: Action, state: GameState, viewer: number, skin: Skin): string {
+/** What the action is about: one thing, or as many as a contagion reaches. */
+function objectOf(action: Action, state: GameState, viewer: number, skin: Skin): string[] {
+  if (action.type === 'contagion') return action.transfers.map((t) => nameOf(t.to, state, viewer, skin));
+  return [singleOf(action, state, viewer, skin)];
+}
+
+function singleOf(action: Action, state: GameState, viewer: number, skin: Skin): string {
   const name = (id: number) => nameOf(id, state, viewer, skin);
   switch (action.type) {
     case 'install': {
@@ -117,8 +133,6 @@ function objectOf(action: Action, state: GameState, viewer: number, skin: Skin):
       return name(action.module);
     case 'transplant':
       return `${name(action.first)} por ${name(action.second)}`;
-    case 'contagion':
-      return list(action.transfers.map((t) => name(t.to)));
     case 'swapSystems':
       return action.player === viewer ? 'contigo' : `con ${state.players[action.player]!.name}`;
     case 'discard':
@@ -177,7 +191,9 @@ export function whyNotHere(card: Card, id: number, state: GameState, skin: Skin)
   if ((card.kind === 'malware' || card.kind === 'defense') && !matches(card.color, module.color)) {
     return `No combina con ${skin.colors[card.color]}`;
   }
-  if (module.status === 'immunized') return `Ya ${skin.articles[module.color] === 'los' ? 'están' : 'está'} ${statusOf(module, skin)}`;
+  const status = statusOf(module, skin);
+  if (module.status === 'immunized' && status.startsWith('con ')) return `Ya tiene ${status.slice('con '.length)}`;
+  if (module.status === 'immunized') return `Ya ${skin.articles[module.color] === 'los' ? 'están' : 'está'} ${status}`;
   return 'Ahí no se puede';
 }
 
@@ -194,5 +210,5 @@ export function shortfall(system: readonly Module[], skin: Skin): string {
     return `Te faltó ${cure} ${infected.length === 1 ? owned('tu', infected[0]!.color, skin) : one}`;
   }
   if (missing === 1) return `Te faltó ${one}`;
-  return `Te faltaron ${missing} ${thing}s${infected.length > 0 ? ` ${agree('sanos', skin)}` : ''}`;
+  return `Te faltaron ${missing} ${thing}s${infected.length > 0 ? ` ${healthyOnes(skin)}` : ''}`;
 }

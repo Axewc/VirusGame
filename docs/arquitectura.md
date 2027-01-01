@@ -25,6 +25,7 @@ flowchart TD
         Pieces --> T1["systems/"]
         Pieces --> T2["workshop/"]
         Pieces --> T3["body/"]
+        Pieces --> T4["glass/"]
     end
     ui --> sound["src/sound<br/>qué suena y cuándo"]
     ui --> install["src/install<br/>instalar desde el navegador"]
@@ -139,7 +140,7 @@ stateDiagram-v2
 
 ## Tocar y arrastrar
 
-Un solo contenedor en `GameScreen.tsx` recibe los gestos que no son de un botón: arrastrar, mantener oprimido, tocar algo que no sirve y tocar fuera. `places.ts` recuerda dónde está cada lugar de la mesa, y `targetAt`, en `hit.ts`, decide a qué se apunta.
+Un solo contenedor en `GameScreen.tsx` recibe los gestos que no son de un botón: arrastrar, mantener oprimido, tocar algo que no sirve y tocar fuera. `places.ts` recuerda dónde está cada lugar de la mesa, y `targetAt`, en `hit.ts`, decide a qué se apunta. Con teclado lo hace `useKeys.ts`: al elegir carta, el foco va al primer blanco; las flechas pasan de uno a otro, y Escape regresa a la carta.
 
 - **Lo que se toca manda.** Si no sirve, se sacude y dice por qué; nunca se juega contra el vecino. El imán, de 28 px, solo actúa sobre suelo vacío: ni sobre tu mano ni antes de alejar la carta.
 - **Lo que no se ve no es un blanco.** Cada parte de la mesa que se desliza usa `Scroller`, para que un lugar escondido no reciba la carta.
@@ -208,24 +209,27 @@ Si el navegador bloquea el almacenamiento, el juego funciona igual, sin guardar.
 
 `swift/README.md`, `swift/TECHNICAL_ARCHITECTURE.md` y `Diagramas/` describen el plan original de la versión nativa, no la app actual.
 
-## Pruebas
+## Movimiento con reloj propio
 
-`npm test` corre con el ejecutor de Node, sin navegador. Cubre motor, rivales, paridad con Swift, textos, selección de objetivos, ritmo, cuenta de cartas, a qué apunta un dedo, medidas de las mesas de Sistemas y Taller, y sonidos.
+Por ahora solo lo usa Techo de Vidrio. Cada fase de una jugada tiene un reloj en milisegundos (`useClock`, en `src/ui/feel.ts`) y todo lo que se mueve cuelga de él, así que el golpe detiene a la vez la piedra, el vidrio y la casa. Por dónde pasa cada cosa son listas de momentos y valores (`src/ui/curves.ts`), sin React, para poder probarlas.
 
-**No cubre** los temporizadores de `useGame.ts`, el arrastre en pantalla, el guardado, el service worker, las medidas de Órganos ni lo que se ve: eso se revisa a mano en los tamaños de [CONTRIBUTING](../CONTRIBUTING.md#revisar-la-interfaz). El repositorio no tiene integración continua.
-
-## Lo que viene
-
-### Movimiento con reloj propio
-
-*Propuesta, sin programar.* El tema Techo de Vidrio necesita detener la mesa en un golpe, adelantar y pausar. `Animated` no ofrece un reloj común para eso, así que se propone uno pequeño en `src/ui/feel/`.
+- `glass/timing.ts` dice cuándo empieza y acaba cada cambio; `timing` y los sonidos salen de ahí, así que no se desfasan.
+- `glass/MovingHouse.tsx` dibuja lo que le pasa a una casa en su lugar, y `glass/Air.tsx` lo que va de un lugar a otro.
+- `glass/voices.ts` decide qué piedra habla y cuándo. Es texto de adorno: no se lee en voz alta ni cambia cómo juegan los rivales.
 
 ```mermaid
 flowchart LR
-    useGame["useGame<br/>fases y pausa elegida"] --> Clock["Reloj único<br/>pausa, golpe, adelantar"]
-    Clock --> Bodies["Cuerpos con resorte"]
-    Bodies --> Animated["Animated.Value<br/>mover, girar, escalar, opacidad"]
-    Finger["Dedo o ratón"] --> Bodies
+    useGame["useGame<br/>fases y prisa"] --> Clock["Reloj de la fase<br/>en milisegundos"]
+    timing["timing.ts<br/>cuándo y cuánto"] --> Clock
+    timing --> Cues["Sonidos"]
+    Clock --> Frames["curves.ts<br/>por dónde pasa"]
+    Frames --> Animated["Animated<br/>mover, girar, escalar, opacidad"]
 ```
 
 Detalle y alternativas: [diseño de Techo de Vidrio](superpowers/specs/2026-12-31-techo-de-vidrio-design.md).
+
+## Pruebas
+
+`npm test` corre con el ejecutor de Node, sin navegador. Cubre motor, rivales, paridad con Swift, textos, selección de objetivos, ritmo, cuenta de cartas, a qué apunta un dedo, medidas de las mesas de Sistemas, Taller y Techo de Vidrio, y sonidos.
+
+**No cubre** los temporizadores de `useGame.ts`, el arrastre en pantalla, el guardado, el service worker, las medidas de Órganos ni lo que se ve: eso se revisa a mano en los tamaños de [CONTRIBUTING](../CONTRIBUTING.md#revisar-la-interfaz). El repositorio no tiene integración continua.

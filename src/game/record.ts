@@ -1,5 +1,5 @@
 import type { Action, Card, GameState, Module } from '../engine/types.ts';
-import { locate } from '../engine/rules.ts';
+import { healthyCount, locate, MODULES_TO_WIN } from '../engine/rules.ts';
 
 /** What happened to one module. `step` puts in order the ones that happen one after another. */
 export type Effect = {
@@ -20,6 +20,8 @@ export type PlayRecord = {
   readonly action: Action['type'];
   readonly cards: readonly Card[];
   readonly effects: readonly Effect[];
+  /** Somebody was one module away from winning. */
+  readonly tense?: boolean;
 };
 
 /** The action is needed: with the deck shuffled again, before and after do not tell which cards were played. */
@@ -42,6 +44,7 @@ export function recordOf(action: Action, before: GameState, after: GameState): P
     action: action.type,
     cards: before.players[before.current]!.hand.filter((card) => ids.includes(card.id)),
     effects: effects.sort((a, b) => a.step - b.step),
+    tense: before.players.some((player) => healthyCount(player.system) >= MODULES_TO_WIN - 1),
   };
 }
 

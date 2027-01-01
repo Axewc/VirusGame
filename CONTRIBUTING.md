@@ -68,7 +68,7 @@ Las pruebas no ven la pantalla. Si tu cambio se ve, revísalo con cinco rivales 
 | 768×1024 | Tableta |
 | 1280×800 | Computadora |
 
-Y además: de día y de noche, texto al 200 %, movimiento reducido, solo con teclado y en los tres temas.
+Y además: de día y de noche, texto al 200 %, movimiento reducido, solo con teclado y en todos los temas.
 
 ## Diseño y originalidad
 

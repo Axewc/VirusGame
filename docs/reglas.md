@@ -66,23 +66,23 @@ Un inmune ya no cambia de estado. Tampoco se puede robar ni trasplantar.
 
 ## Nombres en cada tema
 
-| Motor | Sistemas | Taller | Órganos |
-|---|---|---|---|
-| `module` | Módulo | Pieza | Órgano |
-| `malware` | Malware | Plaga | Virus |
-| `defense` | Defensa | Sello | Medicina |
-| `operation` | Operación | Servicio | Tratamiento |
-| `blue` | Nube | Pantalla | Pulmones |
-| `red` | Procesador | Batería | Corazón |
-| `green` | Disco | Ventilador | Riñón |
-| `yellow` | Energía | Bocina | Cerebro |
-| `wild` | Comodín | Genérica | Comodín |
-| `protected` | protegido | sellado | vacunado |
-| `immunized` | inmune | garantizado | inmune |
-| `transplant` | Trasplante | Cambio | Trasplante |
-| `steal` | Robo | Embargo | Extracción |
-| `contagion` | Contagio | Mudanza | Contagio |
-| `forceDiscard` | Apagón | Cerrado | Cuarentena |
-| `swapSystems` | Migración | Traspapeleo | Relevo |
+| Motor | Sistemas | Taller | Órganos | Techo de Vidrio |
+|---|---|---|---|---|
+| `module` | Módulo | Pieza | Órgano | Planta |
+| `malware` | Malware | Plaga | Virus | Piedra |
+| `defense` | Defensa | Sello | Medicina | Vidrio |
+| `operation` | Operación | Servicio | Tratamiento | Treta |
+| `blue` | Nube | Pantalla | Pulmones | Jacinto |
+| `red` | Procesador | Batería | Corazón | Tulipán |
+| `green` | Disco | Ventilador | Riñón | Nopal |
+| `yellow` | Energía | Bocina | Cerebro | Girasol |
+| `wild` | Comodín | Genérica | Comodín | Injerto |
+| `protected` | protegido | sellado | vacunado | con doble vidrio |
+| `immunized` | inmune | garantizado | inmune | con herrería |
+| `transplant` | Trasplante | Cambio | Trasplante | Trueque |
+| `steal` | Robo | Embargo | Extracción | De raíz |
+| `contagion` | Contagio | Mudanza | Contagio | Rebote |
+| `forceDiscard` | Apagón | Cerrado | Cuarentena | Helada |
+| `swapSystems` | Migración | Traspapeleo | Relevo | Cambiazo |
 
 Si cambias una regla, sigue la guía [Cambiar las reglas](../CONTRIBUTING.md#cambiar-las-reglas): están escritas dos veces.

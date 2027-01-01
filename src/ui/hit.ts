@@ -68,3 +68,9 @@ export function targetAt(
   const found = touched ?? near.find(({ allowed, away }) => allowed && away <= REACH);
   return found ? { target: found.target, allowed: found.allowed } : null;
 }
+
+/** Where an arrow key goes from one of several things in a row, or null if it goes nowhere. It wraps around. */
+export function stepFrom(index: number, count: number, key: string): number | null {
+  const step = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 0;
+  return step === 0 || index < 0 || count === 0 ? null : (index + step + count) % count;
+}

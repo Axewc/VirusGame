@@ -13,7 +13,7 @@ Un tema es un mundo completo sobre las mismas reglas: nombre, palabras, dibujos,
 
 1. **Identificador.** Añádelo a `SkinId` en `src/game/skins.ts`.
 2. **Palabras.** Completa su entrada de `SKINS`: clases, colores con su artículo, estados, operaciones, verbos, motivos, plurales de cada clase (`plurals`), ayuda y cinco rivales. Si su módulo es femenino, usa `feminine: true`.
-   - Escribe los estados en masculino singular («sellado»): el código los concuerda con cada color.
+   - Escribe los estados en masculino singular («sellado»): el código los concuerda con cada color. Una frase («con techo») se queda como está.
    - El módulo debe formar su plural con «s» (pieza, órgano). Si no, cambia antes `src/game/text.ts` y `src/ui/slots.tsx`.
 3. **Apariencia general.** Añade su entrada a cada tabla de `src/ui/theme.ts`: `PALETTES`, `HEADER_WIDTH`, `ALWAYS_DARK`, `BUTTON`, `LETTERS` y `READY`.
 4. **Letra propia, si la hay.** Pon el archivo y su licencia en `assets/fonts/`, cárgala aparte en `src/App.tsx` y súmala a `Fonts`. Si falla, el tema usa la del sistema.
@@ -58,6 +58,6 @@ Un tema es un mundo completo sobre las mismas reglas: nombre, palabras, dibujos,
 - [ ] Con movimiento reducido, nada se desplaza y todo se entiende.
 - [ ] Se puede jugar una partida completa solo con teclado, y también arrastrando donde `drag` no sea `none`.
 - [ ] La carta rival se distingue sobre cualquier cosa de la mesa.
-- [ ] Ningún texto de otro tema se ve ni se lee en voz alta. Ojo: `slots.tsx` dice «sello roto», de Taller, si la mesa usa `broken`.
+- [ ] Ningún texto de otro tema se ve ni se lee en voz alta. Si la mesa enseña `broken`, escribe su frase en `broken`, en `skins.ts`: sin ella no se lee nada.
 - [ ] Dibujos, nombres y sonidos son propios, y cada letra lleva su licencia.
 - [ ] Los demás temas se ven igual que antes.

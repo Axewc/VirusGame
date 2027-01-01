@@ -4,7 +4,7 @@
 |---|---|
 | **Producto** | Juego de cartas contra rivales controlados por la máquina, web e instalable |
 | **Versión del documento** | 1.1, 31 de diciembre de 2026 |
-| **Estado** | Tres temas publicados, con ritmo nuevo y cuenta de cartas. El cuarto tema, Techo de Vidrio, en diseño |
+| **Estado** | Cuatro temas, con ritmo ajustable y cuenta de cartas. Techo de Vidrio es el más reciente |
 | **Sitio** | <https://cyber-systems-seven.vercel.app> |
 
 ## 1. Problema
@@ -78,10 +78,10 @@ Criterio de aceptación de E-2: si se reparte de otro modo todo lo oculto, la cu
 
 | ID | Requisito | Estado |
 |---|---|---|
-| T-1 | Elegir entre Sistemas, Taller y Órganos, y recordarlo | ✅ |
+| T-1 | Elegir entre Sistemas, Taller, Órganos y Techo de Vidrio, y recordarlo | ✅ |
 | T-2 | Cambiar de tema sin perder la partida | ✅ |
 | T-3 | Avisar antes de elegir un tema con insectos | ✅ |
-| T-4 | Techo de Vidrio: invernaderos, piedras con carácter y golpes con peso | 🎨 |
+| T-4 | Techo de Vidrio: invernaderos, piedras con carácter y golpes con peso | ✅ |
 
 ### Plataforma y sonido
 
@@ -97,8 +97,8 @@ Criterio de aceptación de E-2: si se reparte de otro modo todo lo oculto, la cu
 
 | Área | Criterio |
 |---|---|
-| Accesibilidad | Objetivo: WCAG 2.2 AA. Partida completa con teclado, jugadas anunciadas a lectores de pantalla, texto hasta 200 % y respeto al movimiento reducido |
-| Objetivos táctiles | 44 px en los temas publicados, salvo en Órganos con tres o más rivales en un teléfono angosto: ahí un órgano rival baja a unos 30 px de ancho. En Techo de Vidrio con cinco rivales bajan a 26–36 px; debe compensarlo con el nombre del blanco y sin jugar sobre una planta equivocada |
+| Accesibilidad | Objetivo: WCAG 2.2 AA. Partida completa con teclado, con flechas entre blancos y Escape para soltar la carta, jugadas anunciadas a lectores de pantalla, texto hasta 200 % y respeto al movimiento reducido |
+| Objetivos táctiles | 44 px, salvo en dos casos. En Órganos con tres o más rivales en un teléfono angosto, un órgano rival baja a unos 30 px de ancho. En Techo de Vidrio con cinco rivales las casas miden de 30 a 38 px de ancho y al menos 44 de alto; tocar una planta que no sirve no juega nada y explica por qué |
 | Tamaños | De 320×568 a 1280×800, vertical y horizontal |
 | Privacidad | Sin cuentas ni analítica. La partida no sale del dispositivo |
 | Reglas | Las versiones en TypeScript y Swift coinciden turno por turno |
@@ -134,8 +134,8 @@ Todo sale de partidas simuladas, con el tema Sistemas. Con la pausa por defecto 
 | 3 | Rediseño de Sistemas, movimiento y sonido | ✅ |
 | 4 | Tema Taller | ✅ |
 | 5 | Ritmo nuevo y cuenta de cartas en los tres temas: R-2 a R-7 y E-1 a E-4 | ✅ Publicado; falta probarlo con personas |
-| 6 | Techo de Vidrio: aspecto, movimiento, voces y sonido | Después |
-| 7 | Prueba con cinco personas y ajustes | Pendiente; conviene hacerla antes de la 6 |
+| 6 | Techo de Vidrio: aspecto, movimiento, voces y sonido | ✅ |
+| 7 | Prueba con cinco personas y ajustes | Pendiente, ya con los cuatro temas |
 | 8 | Apps nativas o partidas entre personas | Por decidir |
 
 ## 9. Riesgos

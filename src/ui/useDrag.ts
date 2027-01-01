@@ -16,8 +16,8 @@ type Options = {
   onLift: (card: number) => void;
   /** Each time what is under the card changes. */
   onAim: (hit: Hit) => void;
-  /** Whether that played it. Otherwise it goes back to the hand. */
-  onDrop: (hit: Hit) => boolean;
+  /** Whether that played it. Otherwise it goes back to the hand. `at` is where the card was. */
+  onDrop: (hit: Hit, at: Point) => boolean;
   /** The gesture was taken away: everything goes back to how it was before. */
   onCancel: () => void;
   reducedMotion: boolean;
@@ -120,10 +120,10 @@ export function useDrag(places: Places, callbacks: Options) {
         const touch = event.nativeEvent.changedTouches.find(({ identifier }) => identifier === finger);
         if (!touch) return;
         aim({ x: touch.pageX, y: touch.pageY });
-        const { hit } = held;
+        const { hit, grip } = held;
         finish();
         latest.current.onAim(null);
-        if (latest.current.onDrop(hit)) setGhost(null);
+        if (latest.current.onDrop(hit, { x: touch.pageX + grip.x, y: touch.pageY + grip.y })) setGhost(null);
         else goHome(home);
       },
       cancel() {
