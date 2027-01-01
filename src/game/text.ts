@@ -1,10 +1,17 @@
 import type { Action, Card, Color, GameState, Module } from '../engine/types.ts';
 import { healthyCount, locate, matches, MODULES_TO_WIN } from '../engine/rules.ts';
+import { hits, type PlayRecord } from './record.ts';
 import type { Skin, Verb } from './skins.ts';
 
 export function cardTitle(card: Card, skin: Skin): { type: string; name: string } {
   const name = card.kind === 'operation' ? skin.operations[card.operation].name : skin.colors[card.color];
   return { type: skin.kinds[card.kind], name };
+}
+
+/** A card on its own: "Malware de Nube", "Nube", "Intercambio". */
+export function cardName(card: Card, skin: Skin): string {
+  const { type, name } = cardTitle(card, skin);
+  return card.kind === 'malware' || card.kind === 'defense' ? `${type} de ${name}` : name;
 }
 
 export const cardHint = (card: Card, skin: Skin): string =>
@@ -78,6 +85,15 @@ export function describe(action: Action, state: GameState, viewer: number, skin:
   return `${verb} ${thing}`.trim().replace(/ de el /, ' del ').replace(/ a el /, ' al ');
 }
 
+/** What a rival is about to do, before it is known how it ends. Never which cards they throw away. */
+export function announce(record: PlayRecord, { players }: GameState, skin: Skin): string {
+  const { name } = players[record.players[0]!]!;
+  const [card] = record.cards;
+  if (record.players[0] === 0 || record.action === 'pass' || !card) return '';
+  if (record.action === 'discard') return `${name} descarta ${record.cards.length === 1 ? '1 carta' : `${record.cards.length} cartas`}`;
+  return hits(record, 0) ? `¡Va contra ti! ${cardName(card, skin)}` : `${name} juega ${cardName(card, skin)}`;
+}
+
 /** A module and whose it is, from where `viewer` sits: "tu Nube", "la Nube de Kernel". */
 export function nameOf(id: number, state: Pick<GameState, 'players' | 'current'>, viewer: number, skin: Skin): string {
   const found = locate(state, id);
@@ -147,6 +163,22 @@ export function whyNot(card: Card, state: GameState, skin: Skin): string {
     default:
       return 'Ahora no tiene efecto';
   }
+}
+
+/** Why `card` cannot be played on that one module, for whoever has just touched it. Short: it has to fit in one line. */
+export function whyNotHere(card: Card, id: number, state: GameState, skin: Skin): string {
+  const found = locate(state, id);
+  if (!found) return '';
+  const { module, player } = found;
+  const mine = player === state.current;
+  const takes = card.kind === 'malware' || (card.kind === 'operation' && card.operation === 'steal');
+  if (takes && mine) return 'Tiene que ser de un rival';
+  if (card.kind === 'defense' && !mine) return `Tiene que ser ${agree('tuyo', skin)}`;
+  if ((card.kind === 'malware' || card.kind === 'defense') && !matches(card.color, module.color)) {
+    return `No combina con ${skin.colors[card.color]}`;
+  }
+  if (module.status === 'immunized') return `Ya ${skin.articles[module.color] === 'los' ? 'están' : 'está'} ${statusOf(module, skin)}`;
+  return 'Ahí no se puede';
 }
 
 /** What someone who lost was missing. */

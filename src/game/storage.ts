@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { pauseFrom } from './pace.ts';
 import { SKINS, type SkinId } from './skins.ts';
 import type { Session } from './turn.ts';
 
@@ -6,6 +7,7 @@ import type { Session } from './turn.ts';
 const KEY = 'cyber-systems/session/1';
 const SKIN_KEY = 'cyber-systems/skin';
 const SOUND_KEY = 'cyber-systems/sound';
+const PAUSE_KEY = 'cyber-systems/pause';
 
 export async function loadSession(): Promise<Session | null> {
   try {
@@ -55,6 +57,23 @@ export async function loadSound(): Promise<boolean> {
 export async function saveSound(on: boolean): Promise<void> {
   try {
     await AsyncStorage.setItem(SOUND_KEY, on ? 'on' : 'off');
+  } catch {
+    // See loadSession.
+  }
+}
+
+/** In seconds. */
+export async function loadPause(): Promise<number> {
+  try {
+    return pauseFrom(await AsyncStorage.getItem(PAUSE_KEY));
+  } catch {
+    return pauseFrom(null);
+  }
+}
+
+export async function savePause(seconds: number): Promise<void> {
+  try {
+    await AsyncStorage.setItem(PAUSE_KEY, String(seconds));
   } catch {
     // See loadSession.
   }

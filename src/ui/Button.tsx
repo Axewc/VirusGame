@@ -2,16 +2,17 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSkin } from './skin.ts';
 import { BUTTON, rem, usePalette, useType } from './theme.ts';
 
-type Props = { label: string; onPress: () => void; kind?: 'primary' | 'secondary'; disabled?: boolean };
+type Props = { label: string; onPress: () => void; kind?: 'primary' | 'secondary'; /** Only for what stays on or off. */ pressed?: boolean; disabled?: boolean };
 
-export function Button({ label, onPress, kind = 'primary', disabled = false }: Props) {
+export function Button({ label, onPress, kind = 'primary', pressed: on, disabled = false }: Props) {
   const palette = usePalette();
   const type = useType();
   const { radius, outlined } = BUTTON[useSkin().id];
-  const primary = kind === 'primary';
+  const primary = kind === 'primary' || on === true;
   return (
     <Pressable
       role="button"
+      aria-pressed={on}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
@@ -22,7 +23,11 @@ export function Button({ label, onPress, kind = 'primary', disabled = false }: P
         { opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
       ]}
     >
-      <Text style={[styles.label, type.strong, { color: primary ? palette.onAccent : palette.text }]}>{label}</Text>
+      <Text style={[styles.label, type.strong, { color: primary ? palette.onAccent : palette.text }]}>
+        {/* On or off cannot be told only by color. */}
+        {on && <Text aria-hidden>✓ </Text>}
+        {label}
+      </Text>
     </Pressable>
   );
 }

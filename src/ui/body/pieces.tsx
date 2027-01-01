@@ -7,6 +7,7 @@ import { keepColors, usePalette } from '../theme.ts';
 import { SIGN } from './colors.ts';
 import { Glyph } from './Glyph.tsx';
 import { Table } from './Table.tsx';
+import { timingOf } from './timing.ts';
 
 const LINE: Color[] = ['blue', 'red', 'green', 'yellow'];
 
@@ -37,8 +38,7 @@ const SYMBOLS = { infected: 'malware', protected: 'shield', immunized: 'lock' } 
 
 export const bodyPieces: Pieces = {
   Table,
-  // Nothing travels here: icons jump as they change.
-  timing: () => ({ leave: 0, arrive: 0 }),
+  timing: timingOf,
   sound: { ...SOUND, stagger: 0, end: { sound: 'turn', at: 0 } },
   Banner,
   Sample: () => (

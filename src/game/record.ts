@@ -52,3 +52,32 @@ function change({ status: old }: Module, { status: now }: Module): Effect['type'
   if (now === 'immunized') return 'immunize';
   return old === 'infected' ? 'cure' : 'unprotect';
 }
+
+/** Somebody else did something to the modules or the cards of `player`. */
+export const hits = ({ players, action, effects }: PlayRecord, player: number): boolean =>
+  players[0] !== player && (action === 'forceDiscard' || effects.some((effect) => effect.from === player));
+
+/** Something with a place on the table: a player, one of their modules, or where their next one will go. */
+export type Spot = `seat:${number}` | `module:${number}` | `empty:${number}`;
+
+/** What a play is about to change, to point its card at. Null if it is nothing in particular. */
+export function aimOf({ players, action, effects }: PlayRecord): Spot | null {
+  const actor = players[0]!;
+  const elsewhere = effects.find((effect) => effect.from !== actor);
+  switch (action) {
+    case 'install':
+      return `empty:${actor}`;
+    case 'swapSystems': {
+      const other = elsewhere?.from ?? effects[0]?.to;
+      return other === undefined ? null : `seat:${other}`;
+    }
+    case 'contagion': {
+      const first = effects.find((effect) => effect.type === 'infect');
+      return first ? `module:${first.module}` : null;
+    }
+    default: {
+      const effect = elsewhere ?? effects[0];
+      return effect ? `module:${effect.module}` : null;
+    }
+  }
+}

@@ -17,7 +17,12 @@ export type Session = {
   readonly changed?: readonly number[];
   /** Modules of the person that lost their protection to a rival since then, and have not changed again. */
   readonly broken?: readonly number[];
+  /** Discarded cards the person never saw: rivals throw them away face down. Older saved games do not have it. */
+  readonly tossed?: readonly number[];
 };
+
+/** In a game saved without it nobody knows what was shown, so the whole pile counts until it is shuffled. */
+export const tossedOf = ({ tossed, game }: Session): readonly number[] => tossed ?? game.discardPile.map((card) => card.id);
 
 export function newSession(bots: number, skin: Skin): Session {
   const names = ['Tú', ...skin.rivals.slice(0, bots)];
@@ -59,7 +64,16 @@ export function advance(session: Session, action: Action, skin: Skin): { session
     const place = locate(after, id);
     return place?.player === HUMAN && place.module.status === 'healthy';
   });
-  return { session: { game: after, notes, changed, broken }, record };
+  const pile = new Set(after.discardPile.map((card) => card.id));
+  const tossed = [...tossedOf(session), ...thrownUnseen(action, game)].filter((id) => pile.has(id));
+  return { session: { game: after, notes, changed, broken, tossed }, record };
+}
+
+/** What `action` sends to the discard pile without the person seeing it. */
+function thrownUnseen(action: Action, { players, current }: GameState): number[] {
+  if (action.type === 'discard') return current === HUMAN ? [] : [...action.cards];
+  if (action.type !== 'forceDiscard') return [];
+  return players.flatMap((player, i) => (i === HUMAN || i === current ? [] : player.hand.map((card) => card.id)));
 }
 
 const withNote = (notes: readonly string[], player: number, note: string) =>

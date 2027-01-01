@@ -49,7 +49,7 @@ const table = {
   told: '',
   picking: { picked: [] },
   proposal: '',
-  reason: '',
+  reason: '', aside: '',
   record: null,
 };
 

@@ -1,4 +1,4 @@
-import type { Effect, PlayRecord } from '../game/record.ts';
+import { hits, type Effect, type PlayRecord } from '../game/record.ts';
 import { HUMAN } from '../game/turn.ts';
 import type { Phase } from '../game/useGame.ts';
 import type { Sound } from './waves.ts';
@@ -36,6 +36,4 @@ export function cuesOf({ action, effects }: PlayRecord, phase: Phase, theme: The
 }
 
 /** A rival did something to the person's modules or cards. */
-export function isAttack({ players, action, effects }: PlayRecord): boolean {
-  return players[0] !== HUMAN && (action === 'forceDiscard' || effects.some((effect) => effect.from === HUMAN));
-}
+export const isAttack = (record: PlayRecord): boolean => hits(record, HUMAN);
