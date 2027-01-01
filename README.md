@@ -1,57 +1,129 @@
 # Cyber Systems
 
-Juego de cartas inspirado en la mecánica de «VIRUS!», con iconos propios al estilo del metro de la Ciudad de México. Completa cuatro colores antes de que tus rivales te los infecten.
+**Un juego de cartas para arruinarle el plan a tus rivales antes de que te lo arruinen a ti.** Junta cuatro piezas que funcionen mientras los demás las infectan, las roban y las cambian de lugar.
 
-Se juega con tres temas, que se eligen al inicio y comparten reglas y partida guardada:
+Se juega en el navegador, contra 1 a 5 rivales controlados por la máquina. Sin cuenta, sin anuncios y sin conexión una vez abierto.
 
-- **Sistemas** (*Cyber Systems*): módulos, malware y defensas.
-- **Taller** (*Garantía Anulada*): piezas, plagas y sellos de garantía. Tiene insectos dibujados.
-- **Órganos** (*Contagio Cero*): órganos, virus y medicinas.
+### [▶ Jugar ahora](https://cyber-systems-seven.vercel.app)
 
-Un solo código con React Native y Expo. La versión principal es la web, que se instala desde el navegador y funciona sin conexión; el mismo proyecto puede generar las apps para iPhone y Android.
+![La misma partida en los temas Sistemas, Taller y Órganos](docs/img/portada.png)
 
-## Empezar
+## Un juego, tres mundos
+
+Las reglas son las mismas. Cambian el dibujo, las palabras, el movimiento y el sonido, y puedes cambiar de tema sin perder la partida.
+
+### Sistemas · *Cyber Systems*
+
+Módulos, malware y defensas sobre franjas de color. Un tren marca de quién es el turno.
+
+![Tema Sistemas: inicio, elegir objetivo y victoria](docs/img/tema-sistemas.png)
+
+### Taller · *Garantía Anulada*
+
+Un mostrador de reparaciones: piezas, plagas y sellos de garantía. Tiene insectos dibujados, y avisa antes de elegirlo.
+
+![Tema Taller: inicio, elegir objetivo y victoria](docs/img/tema-taller.png)
+
+### Órganos · *Contagio Cero*
+
+Órganos, virus y medicinas, en su versión más sencilla.
+
+![Tema Órganos: inicio, elegir objetivo y victoria](docs/img/tema-organos.png)
+
+## Cómo se juega
+
+1. **En tu turno, juega una carta o descarta hasta tres.** Después robas hasta tener tres.
+2. **Construye.** Junta cuatro módulos de distinto color.
+3. **Ataca.** El malware infecta un módulo de su color. Otro más lo destruye.
+4. **Defiende.** Una defensa cura o protege. Con dos, el módulo queda inmune.
+5. **Desordena.** Las operaciones roban, intercambian y dejan a los demás sin cartas.
+
+Gana quien tenga primero cuatro módulos sin infectar. [Reglas completas](docs/reglas.md).
+
+## Qué incluye
+
+- **Instalable y sin conexión,** desde el navegador.
+- **Guarda cada turno:** cierra y continúa después.
+- **A tu ritmo:** cada rival enseña su carta antes de usarla. La pausa entre turnos se ajusta en el engrane y se puede adelantar.
+- **Toca o arrastra** tus cartas.
+- **Cuenta cartas:** toca «Mazo» para ver cuáles faltan, solo con lo que cualquiera en la mesa habría visto.
+- **Explica:** dice por qué una carta no se puede jugar y qué hizo cada rival.
+- **Accesible:** teclado, lector de pantalla, texto grande, modo oscuro y movimiento reducido.
+- **Privado:** sin cuentas ni analítica; la partida no sale de tu dispositivo.
+- **Del teléfono a la computadora.**
+
+![La carta que juega un rival, arrastrar sobre un blanco, la cuenta de cartas y los ajustes](docs/img/ritmo.png)
+
+![Cinco rivales en una computadora, temas Sistemas y Taller](docs/img/escritorio.png)
+
+## Lo que viene: Techo de Vidrio
+
+*En diseño.* Todos tienen techo de vidrio; todos tienen piedras. Cartas con peso, golpes que se sienten, y rivales con carácter.
+
+![Prototipo de Techo de Vidrio: inicio, mesa de día y de noche, cinco rivales y victoria](docs/superpowers/specs/img/techo-mesas.png)
+
+Hay un [prototipo jugable](docs/superpowers/specs/prototipos/techo-de-vidrio.html), un archivo que se descarga y se abre en el navegador, y un [documento de diseño](docs/superpowers/specs/2026-12-31-techo-de-vidrio-design.md).
+
+## Desarrollo
 
 Necesitas Node 24 o posterior.
 
 ```bash
 npm install
+```
+
+```bash
 npm run web
 ```
 
 | Comando | Para qué |
 |---|---|
 | `npm run web` | Desarrollo en el navegador |
-| `npm run build:web` | Genera el sitio en `dist/`, instalable y sin conexión |
-| `npm test` | Pruebas del motor, los bots y la lógica de la interfaz |
+| `npm test` | Pruebas del motor, los rivales y la lógica de la interfaz |
 | `npm run typecheck` | Revisión de tipos |
+| `npm run build:web` | Genera el sitio en `dist/`, instalable y sin conexión |
 
-`dist/` son archivos estáticos: sirven en cualquier hosting, en la raíz de un dominio y con HTTPS.
+React Native y Expo, con TypeScript. El motor son funciones puras, sin React, y cada tema dibuja su mesa encima.
 
-## Estructura
+```mermaid
+flowchart LR
+    web["Web instalable"] --> ui["ui<br/>pantallas y temas"]
+    ui --> game["game<br/>turnos, textos, guardado"]
+    ui --> sound["sound"] --> game
+    game --> engine["engine<br/>reglas y rivales"]
+```
 
 ```
-src/engine/    Reglas, turnos y bots: funciones puras, sin React
+src/engine/    Reglas, turnos y rivales
 src/game/      Partida en curso, textos y selección de objetivos
-src/ui/        Pantallas, cartas e iconos
+src/ui/        Pantallas y temas
+src/sound/     Sonidos calculados, sin archivos de audio
 src/install/   Instalación desde el navegador
-public/        Página, manifiesto e iconos de la web
-scripts/       Service worker que permite jugar sin conexión
-swift/         Versión nativa en Swift: motor, bots y juego de terminal
-docs/          Diseños y planes
-Diagramas/     Diagrama de clases original
+public/        Página, manifiesto e iconos
+scripts/       Service worker para jugar sin conexión
+swift/         Motor, rivales y juego de terminal en Swift
+docs/          Producto, arquitectura, reglas y diseños
 ```
 
-Para añadir un tema: sus textos van en `src/game/skins.ts`, sus colores en `src/ui/theme.ts` y sus dibujos, movimiento y sonidos en su propia carpeta dentro de `src/ui/`, registrada en `src/ui/pieces.ts`.
+## Documentación
 
-## Las dos versiones
+| Documento | Para qué |
+|---|---|
+| [PRD](docs/PRD.md) | Qué es el producto, para quién, qué falta y cómo se mide |
+| [Arquitectura](docs/arquitectura.md) | Capas, flujo de un turno y diagramas |
+| [Reglas](docs/reglas.md) | Las reglas exactas y los nombres en cada tema |
+| [Crear un tema](docs/crear-un-tema.md) | Paso a paso y lista de aceptación |
+| [Contribuir](CONTRIBUTING.md) | Flujo, convenciones y revisión |
+| [Diseños](docs/superpowers/specs/) | Las decisiones detrás de cada tema |
 
-`swift/` se conserva para una futura app nativa. Las reglas están escritas dos veces, así que una prueba reproduce en TypeScript partidas grabadas con Swift y exige que cada turno coincida. Si cambias las reglas o los bots, cámbialos en ambas y vuelve a grabar:
+## Estado
 
-```bash
-cd swift && TRACE_OUTPUT=../src/engine/swift-games.json swift test --filter exportGames
-```
+Publicado y jugable. Todavía no se ha probado con personas ajenas al equipo, y las apps para iPhone y Android están pendientes.
 
-## Equipo
+## Créditos
 
 Axel Casas, Bruno Martínez e Ignacio Rivera.
+
+Las reglas se inspiran en la mecánica del juego de mesa «VIRUS!». Este proyecto no está afiliado a él; sus dibujos y sonidos son propios. Letras con licencia SIL Open Font License: [Archivo y Archivo Narrow](assets/fonts/OFL.txt), y [Jost](assets/fonts/OFL-Jost.txt) en el prototipo de Techo de Vidrio.
+
+El código todavía no tiene licencia de uso.

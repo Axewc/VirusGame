@@ -2,6 +2,14 @@
 Claude.md
 Context.md
 Task.md
+CLAUDE.local.md
+.claude/settings.local.json
+# The project's own instructions are shared
+!/.claude/CLAUDE.md
+
+# Secrets
+.env
+.env.*
 
 # macOS
 .DS_Store
