@@ -9,6 +9,16 @@ import { describe as describeIn, effectOf, moduleLabel, shortfall, whyNot } from
 import { narrow } from './targeting.ts';
 import { advance } from './turn.ts';
 
+test('every theme tells its own story, and briefly', () => {
+  const skins = Object.values(SKINS);
+  for (const { story, epilogue } of skins) {
+    assert.ok(story.split('. ').length <= 4, story);
+    assert.ok(story.length <= 200, story);
+    assert.ok(epilogue.length <= 42, epilogue);
+  }
+  assert.equal(new Set(skins.flatMap(({ story, epilogue }) => [story, epilogue])).size, skins.length * 2);
+});
+
 test('one tap decides an attack', () => {
   const plays: Action[] = [
     { type: 'attack', card: 0, module: 1 },

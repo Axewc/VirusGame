@@ -128,7 +128,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     if (record && phase !== 'showing') setNews(told);
   }, [record, phase, told]);
   const lost = over && game.winner !== HUMAN ? shortfall(me.system, skin) : '';
-  const result = !over ? '' : game.winner === HUMAN ? skin.won : `${skin.rivalWon.join(game.players[game.winner!]!.name)}. ${lost}`;
+  const result = !over ? '' : game.winner === HUMAN ? `${skin.won} ${skin.epilogue}` : `${skin.rivalWon.join(game.players[game.winner!]!.name)}. ${lost}`;
   useEffect(() => {
     if (result && Platform.OS !== 'web') setNews(result);
   }, [result]);

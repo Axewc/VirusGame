@@ -89,7 +89,9 @@ export function Table(props: TableProps) {
     scroll.current?.scrollTo({ y: Math.max(0, top - 8), animated: !reducedMotion && !record });
   }, [seat, step, over, toTrain, layout.split, layout.page, record, reducedMotion]);
 
-  const prompt = promptOf(props, skin);
+  const words = promptOf(props, skin);
+  // The train that comes to your line brings the end of the story.
+  const prompt = winner === HUMAN ? { ...words, detail: skin.epilogue } : words;
   // The longest word of the result has to fit, however large the text.
   const side = layout.split ? room.width / 2 : Math.min(room.width, 500);
   // As tall as it can be before the pictograms touch.

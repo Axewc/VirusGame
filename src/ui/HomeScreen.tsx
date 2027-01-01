@@ -9,6 +9,7 @@ import { Gear } from './Gear.tsx';
 import { HelpSheet } from './HelpSheet.tsx';
 import { PIECES, usePieces } from './pieces.ts';
 import { SettingsSheet } from './SettingsSheet.tsx';
+import { Sheet } from './Sheet.tsx';
 import { useSkin } from './skin.ts';
 import { rem, usePalette, useTextScale, useType } from './theme.ts';
 
@@ -26,6 +27,7 @@ export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
   const { Banner } = usePieces();
   const [bots, setBots] = useState(2);
   const [helpVisible, setHelpVisible] = useState(false);
+  const [storyVisible, setStoryVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
   const install = useInstall();
   // Very large text must not cut a word in two.
@@ -85,10 +87,14 @@ export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
         {canResume && <Button label="Continuar partida" onPress={onResume} />}
         <Button label={canResume ? 'Partida nueva' : 'Jugar'} kind={canResume ? 'secondary' : 'primary'} onPress={() => onStart(bots)} />
         <Button label="Cómo se juega" kind="secondary" onPress={() => setHelpVisible(true)} />
+        <Button label="La historia" kind="secondary" onPress={() => setStoryVisible(true)} />
         {install.prompt && <Button label="Instalar en este dispositivo" kind="secondary" onPress={install.prompt} />}
         {install.hint && <Text style={[styles.hint, type.regular, { color: palette.muted }]}>{install.hint}</Text>}
       </View>
       <SettingsSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
+      <Sheet visible={storyVisible} onClose={() => setStoryVisible(false)} title={skin.title} done="Cerrar">
+        <Text style={[styles.lead, type.regular, { color: palette.text }]}>{skin.story}</Text>
+      </Sheet>
       <HelpSheet visible={helpVisible} onClose={() => setHelpVisible(false)} />
     </ScrollView>
   );

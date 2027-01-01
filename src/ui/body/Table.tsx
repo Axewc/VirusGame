@@ -90,7 +90,7 @@ export function Table(props: TableProps) {
           <Text role="heading" aria-level={2} style={[styles.endTitle, { color: palette.text }]}>
             {winner === HUMAN ? skin.won : `Ganó ${players[winner]!.name}`}
           </Text>
-          {props.shortfall !== '' && <Text style={[styles.message, { color: palette.text }]}>{props.shortfall}</Text>}
+          <Text style={[styles.message, { color: palette.text }]}>{winner === HUMAN ? skin.epilogue : props.shortfall}</Text>
           {buttons}
         </View>
       ) : (

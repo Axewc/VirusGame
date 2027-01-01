@@ -12,7 +12,7 @@ Un tema es un mundo completo sobre las mismas reglas: nombre, palabras, dibujos,
 ## Pasos
 
 1. **Identificador.** Añádelo a `SkinId` en `src/game/skins.ts`.
-2. **Palabras.** Completa su entrada de `SKINS`: clases, colores con su artículo, estados, operaciones, verbos, motivos, plurales de cada clase (`plurals`), ayuda y cinco rivales. Si su módulo es femenino, usa `feminine: true`.
+2. **Palabras.** Completa su entrada de `SKINS`: clases, colores con su artículo, estados, operaciones, verbos, motivos, plurales de cada clase (`plurals`), ayuda, cinco rivales, una historia propia de cuatro frases como máximo (`story`) y su cierre de una línea al ganar (`epilogue`). Si su módulo es femenino, usa `feminine: true`.
    - Escribe los estados en masculino singular («sellado»): el código los concuerda con cada color. Una frase («con techo») se queda como está.
    - El módulo debe formar su plural con «s» (pieza, órgano). Si no, cambia antes `src/game/text.ts` y `src/ui/slots.tsx`.
 3. **Apariencia general.** Añade su entrada a cada tabla de `src/ui/theme.ts`: `PALETTES`, `HEADER_WIDTH`, `ALWAYS_DARK`, `BUTTON`, `LETTERS` y `READY`.

@@ -47,7 +47,11 @@ export type Skin = {
     readonly match: string;
     readonly operationsTitle: string;
   };
+  /** Where all this comes from, in four short sentences at most. Only shown to whoever asks for it. */
+  readonly story: string;
   readonly won: string;
+  /** How the story ends for the person who wins: one line under `won`. */
+  readonly epilogue: string;
   /** What goes before and after the name of a rival who wins. */
   readonly rivalWon: readonly [before: string, after: string];
 };
@@ -131,7 +135,9 @@ export const SKINS: Record<SkinId, Skin> = {
         'Solo sirven en módulos de su color, que es el que llevan dibujado. A un módulo inmune ya no le afecta nada, salvo una migración.',
       operationsTitle: 'Operaciones',
     },
+    story: 'Cada noche, a las tres, la red se apaga. Solo queda encendida la primera línea completa. Nadie sabe quién escribió el malware. Todos traen un poco en la mano.',
     won: '¡Completaste tu línea!',
+    epilogue: 'Son las tres y sigue encendida.',
     rivalWon: ['Ganó ', ''],
   },
   workshop: {
@@ -192,7 +198,9 @@ export const SKINS: Record<SkinId, Skin> = {
         'Solo sirven en piezas de su color. A una pieza garantizada ya no le afecta nada, salvo un traspapeleo.',
       operationsTitle: 'Servicios',
     },
+    story: 'La fábrica cerró y los insectos se mudaron a sus aparatos. Queda una orden y solo cobra quien la entregue primero. Todos culpan a la humedad. Todos guardan un frasco bajo el mostrador.',
     won: '¡Orden entregada!',
+    epilogue: 'Del frasco, ni una palabra.',
     rivalWon: ['', ' entregó su orden'],
   },
   body: {
@@ -246,7 +254,9 @@ export const SKINS: Record<SkinId, Skin> = {
         'Solo sirven en órganos de su color, que es el que llevan dibujado. A un órgano inmune ya no le afecta nada, salvo un relevo.',
       operationsTitle: 'Tratamientos',
     },
+    story: 'Los males se cansaron de vivir en cuerpo ajeno. Esta vez cada uno quiere el suyo, completo y sano. Lo malo es que ninguno sabe entrar sin enfermarlo.',
     won: '¡Completaste tu cuerpo!',
+    epilogue: 'Prohibido toser adentro.',
     rivalWon: ['Ganó ', ''],
   },
   glass: {
@@ -307,7 +317,9 @@ export const SKINS: Record<SkinId, Skin> = {
         'Solo sirven en su planta, que es la que llevan dibujada. A una planta con herrería ya no le afecta nada, salvo un Cambiazo.',
       operationsTitle: 'Tretas',
     },
+    story: 'En la loma hay más piedra que tierra. Para sembrar, cada quien aventó las suyas del otro lado de la barda. Del otro lado también sembraban. Ya viene la helada.',
     won: '¡Invernadero completo!',
+    epilogue: 'Heló toda la noche. Ni una hoja perdida.',
     rivalWon: ['Ganó ', ''],
   },
 };
