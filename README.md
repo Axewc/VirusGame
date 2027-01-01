@@ -6,9 +6,9 @@ Se juega en el navegador, contra 1 a 5 rivales controlados por la máquina. Sin 
 
 ### [▶ Jugar ahora](https://cyber-systems-seven.vercel.app)
 
-![La misma partida en los temas Sistemas, Taller y Órganos](docs/img/portada.png)
+![La misma partida en los temas Sistemas, Taller, Órganos y Techo de Vidrio](docs/img/portada.png)
 
-## Un juego, tres mundos
+## Un juego, cuatro mundos
 
 Las reglas son las mismas. Cambian el dibujo, las palabras, el movimiento y el sonido, y puedes cambiar de tema sin perder la partida.
 
@@ -30,6 +30,12 @@ Un mostrador de reparaciones: piezas, plagas y sellos de garantía. Tiene insect
 
 ![Tema Órganos: inicio, elegir objetivo y victoria](docs/img/tema-organos.png)
 
+### Techo de Vidrio
+
+Todos tienen techo de vidrio; todos tienen piedras. Cuida cuatro invernaderos frente a cinco piedras con carácter: presumen, se disculpan o casi no hablan. Las cartas vuelan, los golpes pesan y el vidrio truena.
+
+![Tema Techo de Vidrio: inicio, elegir objetivo y victoria](docs/img/tema-techo.png)
+
 ## Cómo se juega
 
 1. **En tu turno, juega una carta o descarta hasta tres.** Después robas hasta tener tres.
@@ -48,21 +54,13 @@ Gana quien tenga primero cuatro módulos sin infectar. [Reglas completas](docs/r
 - **Toca o arrastra** tus cartas.
 - **Cuenta cartas:** toca «Mazo» para ver cuáles faltan, solo con lo que cualquiera en la mesa habría visto.
 - **Explica:** dice por qué una carta no se puede jugar y qué hizo cada rival.
-- **Accesible:** teclado, lector de pantalla, texto grande, modo oscuro y movimiento reducido.
+- **Accesible:** teclado (flechas entre blancos, Escape para soltar la carta), lector de pantalla, texto grande, modo oscuro y movimiento reducido.
 - **Privado:** sin cuentas ni analítica; la partida no sale de tu dispositivo.
 - **Del teléfono a la computadora.**
 
 ![La carta que juega un rival, arrastrar sobre un blanco, la cuenta de cartas y los ajustes](docs/img/ritmo.png)
 
 ![Cinco rivales en una computadora, temas Sistemas y Taller](docs/img/escritorio.png)
-
-## Lo que viene: Techo de Vidrio
-
-*En diseño.* Todos tienen techo de vidrio; todos tienen piedras. Cartas con peso, golpes que se sienten, y rivales con carácter.
-
-![Prototipo de Techo de Vidrio: inicio, mesa de día y de noche, cinco rivales y victoria](docs/superpowers/specs/img/techo-mesas.png)
-
-Hay un [prototipo jugable](docs/superpowers/specs/prototipos/techo-de-vidrio.html), un archivo que se descarga y se abre en el navegador, y un [documento de diseño](docs/superpowers/specs/2026-12-31-techo-de-vidrio-design.md).
 
 ## Desarrollo
 
@@ -124,6 +122,6 @@ Publicado y jugable. Todavía no se ha probado con personas ajenas al equipo, y 
 
 Axel Casas, Bruno Martínez e Ignacio Rivera.
 
-Las reglas se inspiran en la mecánica del juego de mesa «VIRUS!». Este proyecto no está afiliado a él; sus dibujos y sonidos son propios. Letras con licencia SIL Open Font License: [Archivo y Archivo Narrow](assets/fonts/OFL.txt), y [Jost](assets/fonts/OFL-Jost.txt) en el prototipo de Techo de Vidrio.
+Las reglas se inspiran en la mecánica del juego de mesa «VIRUS!». Este proyecto no está afiliado a él; sus dibujos y sonidos son propios. Letras con licencia SIL Open Font License: [Archivo y Archivo Narrow](assets/fonts/OFL.txt), y [Jost](assets/fonts/OFL-Jost.txt) en Techo de Vidrio.
 
 El código todavía no tiene licencia de uso.

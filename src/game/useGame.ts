@@ -6,7 +6,7 @@ import type { PlayRecord } from './record.ts';
 import type { Skin } from './skins.ts';
 import { saveSession } from './storage.ts';
 import { announce } from './text.ts';
-import { advance, HUMAN, mustPass, tell, type Session } from './turn.ts';
+import { advance, HUMAN, mustPass, roundOf, tell, type Session } from './turn.ts';
 
 /**
  * How a play is shown: the card of a rival, what goes away, what arrives, a moment to take it in, and then the next turn.
@@ -141,7 +141,10 @@ export function useGame(initial: Session, skin: Skin, { timing, reducedMotion, h
     changed: marked.changed ?? [],
     /** Its remains are part of how it breaks, so they are there from the start. */
     broken: (old ? before : session).broken ?? [],
+    round: roundOf(old ? before : session),
     record: phase === 'settled' ? null : record,
+    /** The same, also once it is over. */
+    last: record,
     phase,
     /** The play being shown, as a sentence. Until it happens, only which card it is. */
     told: !record || phase === 'settled' ? '' : phase === 'showing' ? announce(record, before.game, skin) : tell(record, session),

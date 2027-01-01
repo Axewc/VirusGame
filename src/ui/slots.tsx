@@ -3,7 +3,7 @@ import { Animated, Pressable, View, type LayoutChangeEvent, type StyleProp, type
 import { healthyCount, MODULES_TO_WIN } from '../engine/rules.ts';
 import type { Module, Player } from '../engine/types.ts';
 import type { Target } from '../game/targeting.ts';
-import { agree, moduleLabel } from '../game/text.ts';
+import { healthyOnes, moduleLabel } from '../game/text.ts';
 import { useReducedMotion, useShake } from './motion.ts';
 import { usePlace } from './places.ts';
 import { useSkin } from './skin.ts';
@@ -36,7 +36,7 @@ export function ModuleSlot({ module, owner, picking, changed = false, broken = f
   const picked = all.includes(target);
   const choosing = [...options].some((option) => option.startsWith('module:'));
   const skin = useSkin();
-  const label = `${moduleLabel(module, skin)}, de ${owner}${broken ? ', sello roto' : ''}${changed ? ', cambió hace poco' : ''}${picked ? `, ya ${skin.feminine ? 'la' : 'lo'} elegiste` : ''}`;
+  const label = `${moduleLabel(module, skin)}, de ${owner}${broken && skin.broken ? `, ${skin.broken}` : ''}${changed ? ', cambió hace poco' : ''}${picked ? `, ya ${skin.feminine ? 'la' : 'lo'} elegiste` : ''}`;
   const content = children({ available, picked, dimmed: choosing && !available && !picked });
   if (!available) {
     return (
@@ -105,7 +105,7 @@ export function SeatSlot({ player, index, active, picking, style, onLayout, chil
   const skin = useSkin();
   const things = skin.kinds.module.toLowerCase();
   const healthy = Math.min(healthyCount(player.system), MODULES_TO_WIN);
-  const label = `${player.name}, ${healthy} de ${MODULES_TO_WIN} ${things}s ${agree('sanos', skin)}${healthy === MODULES_TO_WIN - 1 ? `, a ${skin.feminine ? 'una' : 'uno'} de ganar` : ''}${active ? ', tiene el turno' : ''}`;
+  const label = `${player.name}, ${healthy} de ${MODULES_TO_WIN} ${things}s ${healthyOnes(skin)}${healthy === MODULES_TO_WIN - 1 ? `, a ${skin.feminine ? 'una' : 'uno'} de ganar` : ''}${active ? ', tiene el turno' : ''}`;
   const target = playerTarget(index);
   const place = usePlace(`seat:${index}`);
   if (!picking.options.has(target)) {

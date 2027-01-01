@@ -9,7 +9,7 @@ import { dress, newSession, type Session } from './game/turn.ts';
 import { GameScreen } from './ui/GameScreen.tsx';
 import { HomeScreen } from './ui/HomeScreen.tsx';
 import { SkinContext, useSkin } from './ui/skin.ts';
-import { ALWAYS_DARK, FontsContext, READY, usePalette } from './ui/theme.ts';
+import { ALWAYS_DARK, DOUBLE_RING, FontsContext, READY, usePalette } from './ui/theme.ts';
 
 type Screen = { name: 'home'; saved: Session | null } | { name: 'game'; id: number; session: Session };
 
@@ -24,7 +24,11 @@ export function App() {
   });
   // Apart, so that one that fails does not take the other away.
   const [narrow] = useFonts({ 'ArchivoNarrow-Bold': require('../assets/fonts/ArchivoNarrow-Bold.ttf') });
-  const fonts = useMemo(() => ({ archivo, narrow }), [archivo, narrow]);
+  const [jost] = useFonts({
+    'Jost-Bold': require('../assets/fonts/Jost-Bold.ttf'),
+    'Jost-Medium': require('../assets/fonts/Jost-Medium.ttf'),
+  });
+  const fonts = useMemo(() => ({ archivo, narrow, jost }), [archivo, narrow, jost]);
   // Nobody waits more than a second for the letters: the game starts with the system's.
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -62,7 +66,7 @@ function Screens({ onSkin }: { onSkin: (skin: SkinId) => void }) {
     if (Platform.OS !== 'web') return;
     document.title = skin.title;
     // See the focus rings in public/index.html.
-    document.documentElement.toggleAttribute('data-double-ring', ALWAYS_DARK[skin.id]);
+    document.documentElement.toggleAttribute('data-double-ring', DOUBLE_RING[skin.id]);
     document.documentElement.style.background = document.body.style.background = palette.background;
     for (const meta of document.querySelectorAll('meta[name=theme-color]')) {
       meta.setAttribute('content', palette.background);

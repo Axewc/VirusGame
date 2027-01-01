@@ -2,8 +2,10 @@ import type { ReactNode, RefObject } from 'react';
 import type { ViewInstance } from 'react-native';
 import type { Card, Color, ModuleStatus, Player } from '../engine/types.ts';
 import type { PlayRecord } from '../game/record.ts';
+import type { Round } from '../game/turn.ts';
 import type { Target } from '../game/targeting.ts';
 import type { Phase, Timing } from '../game/useGame.ts';
+import type { Point } from './hit.ts';
 import type { ThemeSound } from '../sound/cues.ts';
 
 /** Where the person is in their turn. Each theme puts it in its own words. */
@@ -50,6 +52,10 @@ export type TableProps = {
   /** The play being shown, and how far along it is. Null when nothing is happening. */
   readonly record: PlayRecord | null;
   readonly phase: Phase;
+  /** The last play shown, also once nothing is happening. */
+  readonly last: PlayRecord | null;
+  /** What rivals have done to the person since they last played. */
+  readonly round: Round;
   /** That play as a sentence. While its card is shown, only which one it is. */
   readonly told: string;
   /** Modules that rivals changed since the person last played. */
@@ -68,6 +74,10 @@ export type TableProps = {
   readonly shortfall: string;
   readonly picking: Picking;
   readonly hand: readonly HandCard[];
+  /** Times a rival has hit a module of the person. Undefined if nobody was counting. */
+  readonly pelted: number | undefined;
+  /** On screen, where the card of the person was when they played it: their hand, or under their finger. */
+  readonly launch: RefObject<Point | null>;
   readonly canPlay: boolean;
   readonly reducedMotion: boolean;
   readonly onCard: (card: Card) => void;

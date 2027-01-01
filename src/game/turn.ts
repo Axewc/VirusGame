@@ -19,14 +19,24 @@ export type Session = {
   readonly broken?: readonly number[];
   /** Discarded cards the person never saw: rivals throw them away face down. Older saved games do not have it. */
   readonly tossed?: readonly number[];
+  /** Times a rival has hit a module of the person. Older saved games do not have it, and then nobody knows. */
+  readonly pelted?: number;
+  /** What rivals did to the person since they last played. */
+  readonly round?: Round;
 };
+
+/** Blows, and modules that were destroyed or stolen. */
+export type Round = { readonly stones: number; readonly lost: number };
+const QUIET: Round = { stones: 0, lost: 0 };
+
+export const roundOf = ({ round = QUIET }: Session): Round => round;
 
 /** In a game saved without it nobody knows what was shown, so the whole pile counts until it is shuffled. */
 export const tossedOf = ({ tossed, game }: Session): readonly number[] => tossed ?? game.discardPile.map((card) => card.id);
 
 export function newSession(bots: number, skin: Skin): Session {
   const names = ['Tú', ...skin.rivals.slice(0, bots)];
-  return { game: newGame(names, Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)), notes: names.map(() => '') };
+  return { game: newGame(names, Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)), notes: names.map(() => ''), pelted: 0 };
 }
 
 /** The same game dressed in another skin: rivals change their names, and forget what they said in the old one. */
@@ -66,7 +76,13 @@ export function advance(session: Session, action: Action, skin: Skin): { session
   });
   const pile = new Set(after.discardPile.map((card) => card.id));
   const tossed = [...tossedOf(session), ...thrownUnseen(action, game)].filter((id) => pile.has(id));
-  return { session: { game: after, notes, changed, broken, tossed }, record };
+  const blows = record.effects.filter((e) => e.from === HUMAN && game.current !== HUMAN && (e.type === 'infect' || e.type === 'unprotect' || e.type === 'destroy'));
+  const pelted = session.pelted === undefined ? {} : { pelted: session.pelted + blows.length };
+  // What is swapped is not missing: something came back for it.
+  const gone = record.effects.filter((e) => e.from === HUMAN && game.current !== HUMAN && (e.type === 'destroy' || (e.type === 'move' && action.type === 'steal')));
+  const past = roundOf(session);
+  const round = own ? QUIET : { stones: past.stones + blows.length, lost: past.lost + gone.length };
+  return { session: { game: after, notes, changed, broken, tossed, ...pelted, round }, record };
 }
 
 /** What `action` sends to the discard pile without the person seeing it. */

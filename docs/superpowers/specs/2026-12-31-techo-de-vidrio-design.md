@@ -1,6 +1,6 @@
 # Techo de Vidrio: cuarto tema y nueva forma de jugar
 
-**Estado:** etapa 1 publicada en los tres temas actuales. El tema nuevo sigue sin programarse.
+**Estado:** las cuatro etapas están programadas. La 1 mejoró los tres temas anteriores; las demás son el tema nuevo.
 
 **Propósito:** que jugar contra la máquina se sienta vivo. Son dos cosas: un tema nuevo y un ritmo de turnos mejor para todos los temas.
 
@@ -188,10 +188,10 @@ Calculado, apagado al abrir, con el interruptor de siempre: tomar y soltar carta
 ## Accesibilidad
 
 - **Movimiento reducido:** nada vuela, tiembla ni se mece. La carta rival aparece en su lote y el resultado queda al menos 1.2 s si te toca.
-- **Lector de pantalla:** al llegar tu turno se lee la ronda completa en un solo mensaje. Lo que te hacen a ti y «lleva 3 de 4» se dicen al momento. Cada blanco dice su resultado: «Jacinto con doble vidrio, de Risco: truena el doble vidrio».
+- **Lector de pantalla:** cada jugada se dice al momento, y al llegar tu turno, cuántas piedras te tocaron y los techos que te quedan. «Lleva 3 de 4» está en el nombre de cada lote. Cada blanco dice su resultado: «Jacinto con doble vidrio, de Risco: truena el doble vidrio».
 - **Teclado:** elegir carta lleva el foco al primer blanco; flechas entre blancos; Escape regresa a la carta; al volver tu turno, el foco vuelve a la mano.
 - **Foco:** aro doble, papel y tinta.
-- **Blancos pequeños:** con cinco rivales y cinco plantas las casas miden 36 px en 375 px de ancho, 34 en 360 y 26 en 320. No llegan a 44. Lo compensan el letrero con el nombre del blanco y que apuntar a una planta equivocada no juega.
+- **Blancos pequeños:** con cinco rivales y cinco plantas las casas miden 36 px de ancho en pantallas de 375 px, 34 en 360 y 30 en 320, y al menos 44 de alto. Lo compensa que tocar una planta que no sirve no juega y dice por qué.
 
 ## Pantallas
 

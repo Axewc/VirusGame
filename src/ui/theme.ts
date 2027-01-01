@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import { Platform, useColorScheme, useWindowDimensions, type TextStyle } from 'react-native';
 import type { SkinId } from '../game/skins.ts';
 import { useSkin } from './skin.ts';
+import { NIGHT, DAY } from './glass/colors.ts';
 import { TRAIN } from './systems/colors.ts';
 
 export type Palette = {
@@ -94,24 +95,34 @@ const PALETTES: Record<SkinId, { light: Palette; dark: Palette }> = {
       chosen: '#4FD0CB',
     },
   },
+  // The sky. What is on the soil has colors of its own: see src/ui/glass/colors.ts.
+  glass: { light: DAY, dark: NIGHT },
 };
+
+/** For a part of the screen with a ground of its own. */
+export const PaletteContext = createContext<Palette | null>(null);
 
 export function usePalette(): Palette {
   const dark = useColorScheme() === 'dark';
-  return PALETTES[useSkin().id][dark ? 'dark' : 'light'];
+  const own = PALETTES[useSkin().id][dark ? 'dark' : 'light'];
+  return useContext(PaletteContext) ?? own;
 }
 
 /** How wide the header can get. */
-export const HEADER_WIDTH: Record<SkinId, number | '100%'> = { systems: '100%', workshop: '100%', body: 1040 };
+export const HEADER_WIDTH: Record<SkinId, number | '100%'> = { systems: '100%', workshop: '100%', body: 1040, glass: '100%' };
 
-/** Themes with a dark ground in both modes need light icons in the status bar, and a focus ring for dark and paper. */
-export const ALWAYS_DARK: Record<SkinId, boolean> = { systems: false, workshop: true, body: false };
+/** Themes with a dark ground in both modes need light icons in the status bar. */
+export const ALWAYS_DARK: Record<SkinId, boolean> = { systems: false, workshop: true, body: false, glass: false };
+
+/** Themes with light and dark grounds at once need a focus ring that shows on both. */
+export const DOUBLE_RING: Record<SkinId, boolean> = { systems: false, workshop: true, body: false, glass: true };
 
 /** How buttons are cut. */
 export const BUTTON: Record<SkinId, { radius: number; outlined: boolean }> = {
   systems: { radius: 4, outlined: true },
   workshop: { radius: 0, outlined: false },
   body: { radius: 14, outlined: false },
+  glass: { radius: 5, outlined: true },
 };
 
 type Type = Record<'title' | 'strong' | 'medium' | 'regular', Pick<TextStyle, 'fontFamily' | 'fontWeight'>>;
@@ -134,10 +145,14 @@ const ARCHIVO: Type = {
 /** Letters for a form. What runs on is in Archivo. */
 const NARROW = { fontFamily: 'ArchivoNarrow-Bold', fontWeight: 'normal' } as const;
 
-export type Fonts = { readonly archivo: boolean; readonly narrow: boolean };
+const JOST_BOLD = { fontFamily: 'Jost-Bold', fontWeight: 'normal' } as const;
+const JOST_MEDIUM = { fontFamily: 'Jost-Medium', fontWeight: 'normal' } as const;
+const JOST: Type = { title: JOST_BOLD, strong: JOST_BOLD, medium: JOST_MEDIUM, regular: JOST_MEDIUM };
+
+export type Fonts = { readonly archivo: boolean; readonly narrow: boolean; readonly jost: boolean };
 
 /** Which letters have loaded. Until they do, and if they never do, the system's are used. */
-export const FontsContext = createContext<Fonts>({ archivo: false, narrow: false });
+export const FontsContext = createContext<Fonts>({ archivo: false, narrow: false, jost: false });
 
 const LETTERS: Record<SkinId, (fonts: Fonts) => Type> = {
   systems: ({ archivo }) => (archivo ? ARCHIVO : SYSTEM_TYPE),
@@ -146,6 +161,7 @@ const LETTERS: Record<SkinId, (fonts: Fonts) => Type> = {
     regular: archivo ? ARCHIVO.regular : SYSTEM_TYPE.regular,
   }),
   body: () => SYSTEM_TYPE,
+  glass: ({ jost }) => (jost ? JOST : SYSTEM_TYPE),
 };
 
 /** What a theme waits for before it is first drawn. */
@@ -153,6 +169,7 @@ export const READY: Record<SkinId, (fonts: Fonts) => boolean> = {
   systems: ({ archivo }) => archivo,
   workshop: ({ archivo, narrow }) => archivo && narrow,
   body: () => true,
+  glass: ({ jost }) => jost,
 };
 
 export function useType(): Type {

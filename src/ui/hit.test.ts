@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Target } from '../game/targeting.ts';
-import { clipped, dropAt, targetAt, type Rect } from './hit.ts';
+import { clipped, dropAt, stepFrom, targetAt, type Rect } from './hit.ts';
 
 const box = (x: number, y = 0, width = 50, height = 40): Rect => ({ x, y, width, height });
 const places = new Map<Target, Rect>([
@@ -53,4 +53,13 @@ test('a card let go at the hand is not played, however close a seat is', () => {
   assert.equal(drop(150, 258, { x: 150, y: 275 }), null);
   assert.deepEqual(drop(150, 230), { target: 'player:0', allowed: true });
   assert.deepEqual(drop(150, 266), { target: 'player:0', allowed: true });
+});
+
+test('the arrows go from one thing to the next, around the ends, and only from one of them', () => {
+  assert.equal(stepFrom(0, 3, 'ArrowRight'), 1);
+  assert.equal(stepFrom(2, 3, 'ArrowDown'), 0);
+  assert.equal(stepFrom(0, 3, 'ArrowLeft'), 2);
+  assert.equal(stepFrom(0, 1, 'ArrowUp'), 0);
+  assert.equal(stepFrom(-1, 3, 'ArrowRight'), null);
+  assert.equal(stepFrom(1, 3, 'a'), null);
 });

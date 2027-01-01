@@ -9,7 +9,7 @@ description: Comprobar un cambio antes de darlo por terminado, con pruebas y mir
 2. Si el cambio se ve, abre `dist/` con la configuración `web-build` de `.claude/launch.json` y juega una partida. Necesita `npm run build:web` antes.
 3. Revisa los tamaños de `CONTRIBUTING.md`, con cinco rivales y una carta elegida.
 4. Revisa de día y de noche, texto al 200 %, movimiento reducido y una partida solo con teclado.
-5. Repítelo en los tres temas si tocaste algo fuera de la carpeta de uno.
+5. Repítelo en todos los temas si tocaste algo fuera de la carpeta de uno.
 
 Para preparar una mesa concreta, escribe la partida en `localStorage` con la clave de `src/game/storage.ts` y recarga.
 

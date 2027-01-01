@@ -15,7 +15,7 @@ Responde en el idioma de quien escribe. Interfaz y documentación en español de
 
 - `src/engine/`: reglas, mazo y rivales. Funciones puras; no importa nada de fuera.
 - `src/game/`: turnos, textos (`skins.ts`, `text.ts`), objetivos (`targeting.ts`), guardado. No importa de `ui`.
-- `src/ui/`: pantallas; un tema por carpeta (`systems`, `workshop`, `body`) con el tipo `Pieces` de `table.ts`.
+- `src/ui/`: pantallas; un tema por carpeta (`systems`, `workshop`, `body`, `glass`) con el tipo `Pieces` de `table.ts`.
 - `src/sound/`: qué suena y cuándo; las ondas se calculan.
 - `swift/`: segundo motor, atado al primero por `swift-parity.test.ts`.
 
@@ -26,7 +26,7 @@ Lee `docs/arquitectura.md` antes de tocar turnos o temas, `docs/reglas.md` antes
 - Las reglas del juego no cambian sin que lo pida quien mantiene el proyecto. Si cambian, cambian en ambos motores: `/cambiar-reglas`.
 - La pantalla no decide qué es legal: usa `legalMoves` y `narrow`.
 - No se muta el estado: `play` devuelve otro.
-- Textos que cambian con el tema: `src/game/skins.ts`, `src/game/text.ts` y la carpeta del tema (`prompt.ts`; en `body`, `Table.tsx`). Revísalos en los tres temas y con el género correcto. Textos comunes: `src/ui/prompt.ts`, `slots.tsx`, `GameScreen.tsx`, `HomeScreen.tsx`, `HelpSheet.tsx`, `SettingsSheet.tsx`, `CountSheet.tsx` y `src/install/`.
+- Textos que cambian con el tema: `src/game/skins.ts`, `src/game/text.ts` y la carpeta del tema (`prompt.ts`; en `body`, `Table.tsx`). Revísalos en todos los temas y con el género correcto. Textos comunes: `src/ui/prompt.ts`, `slots.tsx`, `GameScreen.tsx`, `HomeScreen.tsx`, `HelpSheet.tsx`, `SettingsSheet.tsx`, `CountSheet.tsx` y `src/install/`.
 - Un identificador de carta puede ser `0`: compara con `null` o `undefined`, nunca por verdad o falsedad.
 - Si una partida guardada ya no se puede leer con la nueva forma de `Session` o `GameState`, sube el número de `KEY` en `src/game/storage.ts`. Un campo opcional no lo necesita.
 - Las importaciones llevan extensión, salvo `sound/player` e `install/useInstall`, que tienen versión web.

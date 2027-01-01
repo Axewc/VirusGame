@@ -1,6 +1,6 @@
 import type { Card, Color, ModuleStatus, Operation } from '../engine/types.ts';
 
-export type SkinId = 'systems' | 'workshop' | 'body';
+export type SkinId = 'systems' | 'workshop' | 'body' | 'glass';
 
 /** The words of a skin. Its colors and icons are in src/ui. The rules are the same in every skin. */
 export type Skin = {
@@ -15,7 +15,10 @@ export type Skin = {
   readonly colors: Record<Color, string>;
   /** The article of each color. Its status agrees with it. */
   readonly articles: Record<Color, Article>;
+  /** One word agrees with its module. A phrase, like "con techo", stays as it is. */
   readonly status: Record<ModuleStatus, string>;
+  /** What is said of a module that has just lost its protection, if the theme shows it. */
+  readonly broken?: string;
   /** Whether the word for a module is feminine: "una pieza", "un módulo". */
   readonly feminine: boolean;
   /** Everything a player has on the table. */
@@ -142,6 +145,7 @@ export const SKINS: Record<SkinId, Skin> = {
     colors: { blue: 'Pantalla', red: 'Batería', green: 'Ventilador', yellow: 'Bocina', wild: 'Genérica' },
     articles: { blue: 'la', red: 'la', green: 'el', yellow: 'la', wild: 'la' },
     status: { healthy: 'sano', infected: 'infestado', protected: 'sellado', immunized: 'garantizado' },
+    broken: 'sello roto',
     system: 'orden',
     feminine: true,
     operations: {
@@ -243,6 +247,67 @@ export const SKINS: Record<SkinId, Skin> = {
       operationsTitle: 'Tratamientos',
     },
     won: '¡Completaste tu cuerpo!',
+    rivalWon: ['Ganó ', ''],
+  },
+  glass: {
+    id: 'glass',
+    name: 'Techo de Vidrio',
+    title: 'Techo de Vidrio',
+    lead: 'Todos tienen techo de vidrio. Todos tienen piedras.',
+    kinds: { module: 'Planta', malware: 'Piedra', defense: 'Vidrio', operation: 'Treta' },
+    plurals: { module: 'Plantas', malware: 'Piedras', defense: 'Vidrios', operation: 'Tretas' },
+    colors: { blue: 'Jacinto', red: 'Tulipán', green: 'Nopal', yellow: 'Girasol', wild: 'Injerto' },
+    articles: { blue: 'el', red: 'el', green: 'el', yellow: 'el', wild: 'el' },
+    status: { healthy: 'con techo', infected: 'apedreado', protected: 'con doble vidrio', immunized: 'con herrería' },
+    broken: 'perdió un vidrio',
+    system: 'lote',
+    feminine: true,
+    operations: {
+      transplant: { name: 'Trueque', hint: 'Intercambia una planta entre dos jugadores.' },
+      steal: { name: 'De raíz', hint: 'Llévate una planta rival.' },
+      contagion: { name: 'Rebote', hint: 'Tus piedras rebotan a plantas rivales con techo.' },
+      forceDiscard: { name: 'Helada', hint: 'Los rivales pierden su mano y un turno.' },
+      swapSystems: { name: 'Cambiazo', hint: 'Cambia tu lote completo por el de un rival.' },
+    },
+    hints: {
+      module: 'Plántala en tu lote.',
+      malware: 'Rompe un techo rival, truena su doble vidrio o aplasta la planta.',
+      defense: 'Repón el techo de una planta tuya, ponle doble vidrio o herrería.',
+    },
+    verbs: {
+      ...COMMON,
+      install: ['Plantaste', 'Plantó', 'Plantar'],
+      infect: ['Rompiste el techo de', 'Rompió el techo de', 'Romper el techo de'],
+      destroy: ['Aplastaste', 'Aplastó', 'Aplastar'],
+      cure: ['Repusiste el techo de', 'Repuso el techo de', 'Reponer el techo de'],
+      protect: ['Pusiste doble vidrio a', 'Puso doble vidrio a', 'Poner doble vidrio a'],
+      immunize: ['Pusiste herrería a', 'Puso herrería a', 'Poner herrería a'],
+      unprotect: ['Tronaste el doble vidrio de', 'Tronó el doble vidrio de', 'Tronar el doble vidrio de'],
+      steal: ['Te llevaste', 'Se llevó', 'Llevarte'],
+      contagion: ['Rebotaste piedras a', 'Rebotó piedras a', 'Rebotar piedras a'],
+      swapSystems: ['Cambiaste de lote', 'Cambió de lote', 'Cambiar de lote'],
+    },
+    reasons: {
+      allImmune: 'Solo quedan plantas con herrería',
+      attackImmune: 'Las que puede golpear ya tienen herrería',
+      defendImmune: 'Las que puede cubrir ya tienen herrería',
+      stealOwned: 'Ya tienes las que podrías llevarte',
+      noReceiver: 'Ningún rival la puede recibir',
+      nothingToPass: 'No tienes piedras que rebotar',
+    },
+    rivals: ['Laja', 'Risco', 'Grava', 'Cascajo', 'Guija'],
+    help: {
+      goal: 'Gana quien junte primero cuatro plantas distintas, todas con techo.',
+      modulesTitle: 'Plantas',
+      modules: 'El Injerto cuenta como cualquier planta. No puedes tener dos iguales.',
+      malwareTitle: 'Piedras y vidrios',
+      malware: 'Rompe un techo, truena un doble vidrio o aplasta una planta ya apedreada.',
+      defense: 'Repone un techo roto, pone doble vidrio o, sobre doble vidrio, herrería.',
+      match:
+        'Solo sirven en su planta, que es la que llevan dibujada. A una planta con herrería ya no le afecta nada, salvo un Cambiazo.',
+      operationsTitle: 'Tretas',
+    },
+    won: '¡Invernadero completo!',
     rivalWon: ['Ganó ', ''],
   },
 };
