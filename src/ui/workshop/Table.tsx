@@ -131,7 +131,7 @@ export function Table(props: TableProps) {
       tag="Entrega"
       name={players[winner]!.name}
       title={winner === HUMAN ? skin.won : skin.rivalWon.join(players[winner]!.name)}
-      detail={shortfall || prompt.detail || 'Cuatro piezas que funcionan'}
+      detail={winner === HUMAN ? skin.epilogue : shortfall || prompt.detail}
       // On its side with large text, one more line would push the order that won out of sight.
       note={split && layout.above ? '' : shortfall && prompt.detail}
       lines={2}

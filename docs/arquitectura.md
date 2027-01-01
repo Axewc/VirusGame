@@ -171,7 +171,7 @@ Cada tema se compone de tres partes:
 
 | Parte | Dónde | Contenido |
 |---|---|---|
-| Palabras | `src/game/skins.ts` | Nombres, verbos, motivos, ayuda, rivales |
+| Palabras | `src/game/skins.ts` | Nombres, verbos, motivos, ayuda, rivales, historia |
 | Apariencia general | `src/ui/theme.ts` | Paleta clara y oscura, letra, botones |
 | Piezas | `src/ui/<tema>/` | Mesa, ritmo, sonidos y muestras: el tipo `Pieces` de `src/ui/table.ts` |
 
