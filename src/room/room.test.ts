@@ -6,6 +6,7 @@ import type { Action, GameState } from '../engine/types.ts';
 import { SKINS } from '../game/skins.ts';
 import { hiddenIn, isHidden, receive } from '../game/view.ts';
 import { handle, type Reply, type Store } from './handle.ts';
+import { markOf, originOf, pacer } from './pace.ts';
 import { codeFrom, PROTOCOL, requestFrom } from './request.ts';
 import { apply, nameFrom, newRoom, SILENCE, type Command, type Dice, type Outcome, type Refusal, type Room, type Seen, type Snapshot } from './room.ts';
 
@@ -456,4 +457,36 @@ test('two at once: both are heard, one after the other', async () => {
   const replies = await Promise.all(['b', 'c', 'd', 'e', 'f', 'g'].map((user) => ask(user, room!.code, { type: 'join', name: `Juan ${user}` })));
   assert.equal(replies.filter((reply) => reply.ok).length, 5);
   assert.equal(replies.filter((reply) => !reply.ok && reply.why === 'full').length, 1);
+});
+
+test('a flood has an end: in each window, for each one, and without filling the memory', () => {
+  const can = pacer(3, 1_000);
+  assert.deepEqual([1, 2, 3, 4].map(() => can('a', 500)), [true, true, true, false]);
+  assert.ok(can('b', 500) && can('a', 1_000));
+  for (let i = 0; i < 50_000; i++) can(`x${i}`, 1_000);
+  assert.ok(can('a', 1_000));
+});
+
+test('a network is one address, or one block of them, and its mark does not say which', async () => {
+  assert.equal(originOf(' 203.0.113.7 '), '203.0.113.7');
+  assert.equal(originOf('::ffff:203.0.113.7'), '203.0.113.7');
+  assert.equal(originOf('2001:db8:0:1:aaaa::1'), originOf('2001:0DB8:0000:0001:ffff:1:2:3'));
+  assert.notEqual(originOf('2001:db8:0:1::1'), originOf('2001:db8:0:2::1'));
+  assert.equal(originOf('2001:db8::1'), '2001:db8:0:0');
+  assert.equal(originOf('::1'), '0:0:0:0');
+  for (const bad of [null, '', 'x', '1.2.3', "1.1.1.1'; drop", 'a'.repeat(200), '203.0.113.7, 1.1.1.1']) assert.equal(originOf(bad), null);
+  const mark = await markOf('203.0.113.7', 'secret');
+  assert.match(mark, /^[0-9a-f]{32}$/);
+  assert.equal(mark, await markOf('203.0.113.7', 'secret'));
+  assert.notEqual(mark, await markOf('203.0.113.7', 'other'));
+});
+
+test('everything that is asked counts, and whoever asks too much does not get to the room', async () => {
+  const asked: string[] = [];
+  const store: Store = { ...memory(), allow: async (_, what) => (asked.push(what), false), load: async () => assert.fail('it was read') };
+  for (const command of [{ type: 'sync' }, { type: 'play', turn: 0, action: { type: 'install', card: 0 } }, { type: 'join', name: 'Ana' }, { type: 'start' }]) {
+    const reply = await handle(store, 'ana', { protocol: PROTOCOL, code: 'AAAAAA', command }, () => 0, dice);
+    assert.ok(!reply.ok && reply.why === 'tooMany');
+  }
+  assert.deepEqual(asked, ['often', 'often', 'join', 'other']);
 });

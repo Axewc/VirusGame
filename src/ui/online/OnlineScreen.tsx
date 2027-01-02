@@ -4,7 +4,7 @@ import type { SkinId } from '../../game/skins.ts';
 import { loadLeaving, loadName, loadRoom, loadSlow, saveLeaving, saveName, saveRoom, saveSlow } from '../../game/storage.ts';
 import { farewells } from '../../online/farewells.ts';
 import { gameNow } from '../../online/feed.ts';
-import { openLink, type Ask, type Link, type Trouble } from '../../online/link.ts';
+import { isPassing, openLink, type Ask, type Link, type Trouble } from '../../online/link.ts';
 import { service } from '../../online/service.ts';
 import type { Snapshot } from '../../room/room.ts';
 import { Button } from '../Button.tsx';
@@ -22,7 +22,7 @@ type Stage =
   | { name: 'looking' }
   | { name: 'entry'; nick: string; invited: string | null; leaving: string | null; notice: string }
   /** There is a room to go back to, and no way to get there yet. */
-  | { name: 'cut'; why: 'offline' | 'outdated' }
+  | { name: 'cut'; why: 'offline' | 'outdated' | 'tooMany' }
   | { name: 'room'; link: Link };
 
 const { leave: sayGoodbye, back: comeBack } = farewells(service, (codes) => void saveLeaving(codes));
@@ -57,7 +57,7 @@ export function OnlineScreen({ onExit, onSkin }: Props) {
     const kept = await loadRoom();
     const answer = await service.ask(command, code, null);
     const room = answer.ok ? answer.room : null;
-    if (wasLeaving && !answer.ok && (answer.why === 'offline' || answer.why === 'busy')) sayGoodbye(code);
+    if (wasLeaving && !answer.ok && isPassing(answer.why)) sayGoodbye(code);
     if (!mounted.current) {
       // They went back to the start meanwhile: nobody should wait for them. Unless they have asked again for the same room.
       const again = latest !== attempt && latest.code === room?.code;
@@ -94,7 +94,7 @@ export function OnlineScreen({ onExit, onSkin }: Props) {
     if (!kept || (invited && invited !== kept)) return toEntry('', invited, kept || null);
     const why = await open({ type: 'sync' }, kept);
     if (!why || !mounted.current) return;
-    if (why === 'offline' || why === 'busy') return setStage({ name: 'cut', why: 'offline' });
+    if (isPassing(why)) return setStage({ name: 'cut', why: why === 'tooMany' ? why : 'offline' });
     // A link they have used is still good, if the game has not begun.
     toldOut(why, invited);
   };
@@ -115,7 +115,7 @@ export function OnlineScreen({ onExit, onSkin }: Props) {
           <Button label="Inicio" kind="secondary" onPress={goHome} />
         </Waiting>
       ) : (
-        <Waiting text="No hay conexión con el servicio.">
+        <Waiting text={stage.why === 'tooMany' ? WHY.tooMany : 'No hay conexión con el servicio.'}>
           <Button label="Reintentar" onPress={() => void look()} />
           <Button label="Inicio" kind="secondary" onPress={goHome} />
         </Waiting>

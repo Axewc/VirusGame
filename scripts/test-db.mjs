@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { SECURE } from '../src/room/dice.ts';
 import { handle } from '../src/room/handle.ts';
 import { PROTOCOL } from '../src/room/request.ts';
+import { markOf } from '../src/room/pace.ts';
 import { storeOn } from '../src/room/store.ts';
 import { decide } from '../src/engine/bot.ts';
 import { legalMoves } from '../src/engine/moves.ts';
@@ -27,8 +28,12 @@ const STUBS = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   grant usage on schema public to anon, authenticated, service_role;
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   create schema auth; grant usage on schema auth to anon, authenticated, service_role;
-  create table auth.users (id uuid primary key, is_anonymous boolean not null, created_at timestamptz not null);
+  create table auth.users (id uuid primary key, is_anonymous boolean not null, created_at timestamptz not null,
+    email text, phone text, email_change text, phone_change text,
+    raw_user_meta_data jsonb, email_change_sent_at timestamptz);
+  create table auth.mfa_factors (id uuid, friendly_name text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
   create table auth.sessions (user_id uuid, created_at timestamptz, refreshed_at timestamp);
   create schema realtime; grant usage on schema realtime to anon, authenticated, service_role;
@@ -65,11 +70,13 @@ try {
     await sql(readFileSync(join('supabase/migrations', file), 'utf8').replace(/^create extension.*pg_cron;$/m, ''));
   }
 
-  const real = storeOn(async (name, params) => {
+  const call = async (name, params) => {
     const list = Object.entries(params).map(([key, value]) => `${key} => ${quote(value)}`);
     const text = await as('service_role', '', `select to_jsonb(public.${name}(${list.join(', ')}))`);
     return text ? JSON.parse(text) : null;
-  });
+  };
+  const network = await markOf('203.0.113.7', 'secret');
+  const real = storeOn(call, network);
   // What each seat should get, to compare it with what the database gives back.
   const wrote = new Map();
   const store = {
@@ -109,6 +116,8 @@ try {
 
   // Until the end: each seat gets its own plays, in order, and only the last ones are kept.
   for (let i = 0; i < 400; i++) {
+    // A game of an hour in a few seconds: nobody plays so fast.
+    await sql('truncate rooms.pace');
     const both = { [ana]: (await ask(ana, code, { type: 'sync' })).room, [beto]: (await ask(beto, code, { type: 'sync' })).room };
     if (both[ana].phase === 'finished') break;
     const mine = [ana, beto].find((user) => both[user].view.current === 0);
@@ -138,7 +147,7 @@ try {
 
   // Clients: no table, no function, and they only hear about their own room.
   for (const role of ['anon', 'authenticated']) {
-    for (const table of ['rooms', 'steps', 'tries']) {
+    for (const table of ['rooms', 'steps', 'tries', 'pace']) {
       await fails(as(role, ana, `select * from rooms.${table}`), /permission denied/);
       await fails(as(role, ana, `delete from rooms.${table}`), /permission denied/);
     }
@@ -147,6 +156,8 @@ try {
     await fails(as(role, ana, `select public.room_save('{}', 1, '[]', false)`), /permission denied/);
     await fails(as(role, ana, `select public.room_steps('${id}', 0, 0, 9)`), /permission denied/);
     await fails(as(role, ana, `select public.room_allow('${ana}', 'join')`), /permission denied/);
+    await fails(as(role, ana, `select public.room_allow('${ana}', 'join', null)`), /permission denied/);
+    await fails(as(role, ana, `select rooms.hit('x', '1 minute', 1)`), /permission denied/);
     await fails(as(role, ana, 'select rooms.sweep()'), /permission denied/);
   }
   const hears = async (role, user) =>
@@ -163,6 +174,40 @@ try {
   assert.equal(guesses.filter((reply) => reply.why === 'noRoom').length, 20);
   assert.equal(guesses.filter((reply) => reply.why === 'tooMany').length, 10);
 
+  // Nobody asks without end, nor a whole network with many identities; and the others go on.
+  await sql('truncate rooms.pace');
+  const many = (user, what, origin, times) =>
+    sql(`select count(*) filter (where ok) from (select public.room_allow('${user}', '${what}', '${origin}') ok from generate_series(1, ${times})) x`).then(Number);
+  const dani = crypto.randomUUID();
+  assert.equal((await Promise.all([many(dani, 'often', 'net-a', 100), many(dani, 'often', 'net-b', 100)])).reduce((a, b) => a + b), 120);
+  assert.equal(Number(await sql(`select hits from rooms.pace where who = 'user:${dani}'`)), 120);
+  assert.equal((await ask(ana, code, { type: 'sync' })).ok, true);
+  let passed = 0;
+  for (let i = 0; i < 9; i++) passed += await many(crypto.randomUUID(), 'often', 'net-c', 120);
+  assert.equal(passed, 900);
+  passed = 0;
+  for (let i = 0; i < 8; i++) passed += await many(crypto.randomUUID(), 'create', 'net-c', 10);
+  assert.equal(passed, 60);
+  assert.ok(!(await sql('select string_agg(who, \' \') from rooms.pace')).includes('203.0.113.7'));
+  assert.equal(await storeOn(call, null).allow(crypto.randomUUID(), 'often'), true);
+
+  // Only people without an account, and what is new starts closed.
+  const nobody = crypto.randomUUID();
+  await fails(sql(`insert into auth.users values ('${nobody}', false, now(), 'x@example.com')`), /Only anonymous/);
+  await fails(sql(`insert into auth.users values ('${nobody}', true, now(), 'x@example.com')`), /Only anonymous/);
+  await sql(`insert into auth.users values ('${nobody}', true, now())`);
+  await fails(sql(`update auth.users set email_change = 'x@example.com' where id = '${nobody}'`), /Only anonymous/);
+  await fails(sql(`update auth.users set raw_user_meta_data = jsonb_build_object('k', repeat('x', 1000)) where id = '${nobody}'`), /Too much data/);
+  assert.equal(await sql(`select email_change_sent_at > now() + interval '10 years' from auth.users where id = '${nobody}'`), 't');
+  await fails(sql(`insert into auth.mfa_factors values ('${nobody}', 'x')`), /Not used here/);
+  await sql(`update auth.users set created_at = now() where id = '${nobody}'; delete from auth.users where id = '${nobody}'`);
+  await sql('create table public.later (id int); create function public.later() returns int language sql as $$ select 1 $$');
+  for (const role of ['anon', 'authenticated']) {
+    await fails(as(role, ana, 'select * from public.later'), /permission denied/);
+    await fails(as(role, ana, 'select public.later()'), /permission denied/);
+  }
+  await sql('drop table public.later; drop function public.later()');
+
   // Ten minutes later they can try again, and a repeated code takes nobody's room.
   await sql(`update rooms.tries set tried_at = now() - interval '11 minutes'`);
   assert.equal((await ask(caro, 'AAAAAA', { type: 'join', name: 'Caro' })).why, 'noRoom');
@@ -176,7 +221,8 @@ try {
   // What is old goes, and what is in use stays.
   await ask(beto, code, { type: 'leave' });
   assert.equal(await hears('authenticated', beto), 0);
-  await sql(`insert into auth.users values ('${ana}', true, now() - interval '40 days'), ('${beto}', true, now() - interval '40 days'),
+  // Somebody with an account can only be from before they were forbidden.
+  await sql(`set session_replication_role = replica; insert into auth.users values ('${ana}', true, now() - interval '40 days'), ('${beto}', true, now() - interval '40 days'),
     ('${caro}', true, now()), ('${crypto.randomUUID()}', false, now() - interval '40 days')`);
   const used = crypto.randomUUID();
   await sql(`insert into auth.users values ('${used}', true, now() - interval '40 days');

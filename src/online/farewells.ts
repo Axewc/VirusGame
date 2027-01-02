@@ -1,4 +1,4 @@
-import { RETRIES, type Wire } from './link.ts';
+import { isPassing, RETRIES, type Wire } from './link.ts';
 
 /** Leaving has to reach the server, or the others would wait for somebody who is not there. `keep` remembers what is still to be said. */
 export function farewells(wire: Wire, keep: (codes: readonly string[]) => void) {
@@ -10,7 +10,7 @@ export function farewells(wire: Wire, keep: (codes: readonly string[]) => void) 
     if (!pending.has(code)) return;
     // It stays to be said, by the new version.
     if (!answer.ok && answer.why === 'outdated') return;
-    if (!answer.ok && (answer.why === 'offline' || answer.why === 'busy')) {
+    if (!answer.ok && isPassing(answer.why)) {
       const wait = RETRIES[Math.min(tries, RETRIES.length - 1)]!;
       setTimeout(() => pending.has(code) && pending.set(code, tell(code, tries + 1)), wait);
       return;
