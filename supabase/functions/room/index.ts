@@ -14,8 +14,6 @@ declare const Deno: {
 
 /** More than any play needs. */
 const MAX_BODY = 4096;
-/** Up to here it is read and thrown away, to be able to answer. From here on, not even that. */
-const MAX_READ = 65_536;
 /** Whoever sends slower than this is not playing. In ms. */
 const PATIENCE = 8_000;
 /** For each copy of the server, in a minute. A little more than what the database allows, which is who really counts. */
@@ -34,8 +32,8 @@ const call = async (name: string, args: Record<string, unknown>) => {
 };
 
 /**
- * Null if it is too long, and undefined if it is too slow: the header that says the length can be missing, or lie. What is a little too much is
- * read to the end, because with half a body left unread the answer may not go out. What is far too much is cut.
+ * Null if it is too long, and undefined if it is too slow: the header that says the length can be missing, or lie. What is too much is
+ * thrown away, but read to the end: with half a body left unread the answer never goes out, and the request hangs.
  */
 async function textOf(request: Request): Promise<string | null | undefined> {
   const reader = request.body?.getReader();
@@ -49,9 +47,9 @@ async function textOf(request: Request): Promise<string | null | undefined> {
       const read = await Promise.race([reader.read(), late]);
       if (read?.done) break;
       size += read?.value.byteLength ?? 0;
-      if (!read || size > MAX_READ) {
+      if (!read) {
         void reader.cancel().catch(() => {});
-        return read ? null : undefined;
+        return undefined;
       }
       if (size <= MAX_BODY) text += decoder.decode(read.value, { stream: true });
     }
