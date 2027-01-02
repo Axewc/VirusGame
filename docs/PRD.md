@@ -48,6 +48,7 @@ Estados: ✅ publicado · 🎨 en diseño, con prototipo · ⬜ pendiente.
 | P-4 | Mostrar qué hizo cada rival y marcar lo que cambió desde tu última jugada | ✅ |
 | P-5 | Decir qué te faltó al perder | ✅ |
 | P-6 | Consultar las reglas sin salir de la partida | ✅ |
+| P-7 | Explicar lo básico en tres pasos la primera vez, en una ventana que se puede cerrar y volver a ver | ✅ |
 
 ### Ritmo y movimiento
 

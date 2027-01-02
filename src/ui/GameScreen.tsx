@@ -21,10 +21,11 @@ import { Live } from './Live.tsx';
 import { buzz, Speed, tick, useReducedMotion, useScreenReader } from './motion.ts';
 import { usePieces } from './pieces.ts';
 import { cardsIn, endWithNode, PlacesContext, targetsIn, type Places } from './places.ts';
-import { usePause } from './settings.ts';
+import { needsTour, usePause } from './settings.ts';
 import { SettingsSheet } from './SettingsSheet.tsx';
 import { useSkin } from './skin.ts';
 import type { Step } from './table.ts';
+import { Tutorial } from './Tutorial.tsx';
 import { HEADER_WIDTH, rem, usePalette, useTextScale, useType } from './theme.ts';
 import { useDrag, type Hit } from './useDrag.ts';
 import { useKeptFocus } from './useKeptFocus.ts';
@@ -75,8 +76,8 @@ export function GameScreen({ useTurns, onExit, onAgain, online }: Props) {
   const { Table, timing, sound } = usePieces();
   const reducedMotion = useReducedMotion();
   const [selection, setSelection] = useState<Selection>(NOTHING);
-  /** `asked` is the count, waiting for the table to be still. */
-  const [sheet, setSheet] = useState<'help' | 'settings' | 'asked' | 'count' | null>(null);
+  /** `asked` is the count, waiting for the table to be still. The tutorial never opens by itself with the clock of a room running. */
+  const [sheet, setSheet] = useState<'tour' | 'help' | 'settings' | 'asked' | 'count' | null>(() => (!online && needsTour() ? 'tour' : null));
   const close = () => setSheet(null);
   /** For the rest of the round, with the button; or for as long as the table is held down. */
   const [hurry, setHurry] = useState(false);
@@ -86,7 +87,7 @@ export function GameScreen({ useTurns, onExit, onAgain, online }: Props) {
   const turns = useTurns({
     timing,
     reducedMotion,
-    held: sheet === 'help' || sheet === 'settings',
+    held: sheet === 'tour' || sheet === 'help' || sheet === 'settings',
     stop: sheet === 'asked' || sheet === 'count',
     pause: usePause(),
     hurried,
@@ -127,7 +128,10 @@ export function GameScreen({ useTurns, onExit, onAgain, online }: Props) {
     if (Platform.OS === 'web') restRef.current?.focus();
   };
   const over = game.winner !== null;
-  useEffect(focusHand, [over]);
+  // Not behind the tutorial, which keeps it until it closes.
+  useEffect(() => {
+    if (sheet !== 'tour') focusHand();
+  }, [over]);
   // With other people, buttons also go away in the turns of the others.
   useKeptFocus(focusHand, online !== undefined);
 
@@ -465,6 +469,7 @@ export function GameScreen({ useTurns, onExit, onAgain, online }: Props) {
         </Speed>
       </PlacesContext>
       {lifted && <Ghost key={lifted.id} card={lifted} ghost={ghost} aimed={aim !== null} reducedMotion={reducedMotion} />}
+      <Tutorial visible={sheet === 'tour'} onClose={close} onGone={focusHand} />
       <HelpSheet visible={sheet === 'help'} onClose={close} />
       <SettingsSheet visible={sheet === 'settings'} onClose={close} online={online?.settings} />
       <CountSheet visible={sheet === 'count'} onClose={close} session={session} />

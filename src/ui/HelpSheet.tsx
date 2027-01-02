@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Card, Color, Operation } from '../engine/types.ts';
-import { agree, cardHint, cardTitle } from '../game/text.ts';
+import { agree, capitalized, cardHint, cardTitle } from '../game/text.ts';
+import { Button } from './Button.tsx';
 import { usePieces } from './pieces.ts';
 import { Sheet } from './Sheet.tsx';
 import { useSkin } from './skin.ts';
 import { rem, usePalette, useType } from './theme.ts';
+import { Tutorial } from './Tutorial.tsx';
 
 const COLORS: Color[] = ['blue', 'red', 'green', 'yellow', 'wild'];
 const OPERATIONS: Operation[] = ['transplant', 'steal', 'contagion', 'forceDiscard', 'swapSystems'];
@@ -17,6 +19,7 @@ export function HelpSheet({ visible, onClose }: { visible: boolean; onClose: () 
   const skin = useSkin();
   const type = useType();
   const { ModuleSign, StatusMark } = usePieces();
+  const [tour, setTour] = useState(false);
   const text = [styles.text, type.regular, { color: palette.text }];
   return (
     <Sheet visible={visible} onClose={onClose} title="Cómo se juega" done="Entendido">
@@ -64,11 +67,13 @@ export function HelpSheet({ visible, onClose }: { visible: boolean; onClose: () 
           </Row>
         );
       })}
+      <View style={styles.tour}>
+        <Button label="Ver el tutorial" kind="secondary" onPress={() => setTour(true)} />
+      </View>
+      <Tutorial visible={tour} onClose={() => setTour(false)} />
     </Sheet>
   );
 }
-
-const capitalized = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 function Heading({ children }: { children: string }) {
   return (
@@ -100,4 +105,5 @@ const styles = StyleSheet.create({
   caption: { fontSize: rem(14) },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   rowText: { flex: 1 },
+  tour: { marginTop: 14 },
 });

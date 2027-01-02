@@ -46,6 +46,8 @@ export type Skin = {
     readonly defense: string;
     readonly match: string;
     readonly operationsTitle: string;
+    /** Attacks and defenses in a few words, for the tutorial. */
+    readonly clash: string;
   };
   /** Where all this comes from, in four short sentences at most. Only shown to whoever asks for it. */
   readonly story: string;
@@ -134,6 +136,7 @@ export const SKINS: Record<SkinId, Skin> = {
       match:
         'Solo sirven en módulos de su color, que es el que llevan dibujado. A un módulo inmune ya no le afecta nada, salvo una migración.',
       operationsTitle: 'Operaciones',
+      clash: 'El malware ataca módulos rivales y la defensa cuida los tuyos. Solo sirven en su color.',
     },
     story: 'Cada noche, a las tres, la red se apaga. Solo queda encendida la primera línea completa. Nadie sabe quién escribió el malware. Todos traen un poco en la mano.',
     won: '¡Completaste tu línea!',
@@ -197,6 +200,7 @@ export const SKINS: Record<SkinId, Skin> = {
       match:
         'Solo sirven en piezas de su color. A una pieza garantizada ya no le afecta nada, salvo un traspapeleo.',
       operationsTitle: 'Servicios',
+      clash: 'La plaga ataca piezas rivales y el sello cuida las tuyas. Solo sirven en su color.',
     },
     story: 'La fábrica cerró y los insectos se mudaron a sus aparatos. Queda una orden y solo cobra quien la entregue primero. Todos culpan a la humedad. Todos guardan un frasco bajo el mostrador.',
     won: '¡Orden entregada!',
@@ -253,6 +257,7 @@ export const SKINS: Record<SkinId, Skin> = {
       match:
         'Solo sirven en órganos de su color, que es el que llevan dibujado. A un órgano inmune ya no le afecta nada, salvo un relevo.',
       operationsTitle: 'Tratamientos',
+      clash: 'El virus ataca órganos rivales y la medicina cuida los tuyos. Solo sirven en su color.',
     },
     story: 'Los males se cansaron de vivir en cuerpo ajeno. Esta vez cada uno quiere el suyo, completo y sano. Lo malo es que ninguno sabe entrar sin enfermarlo.',
     won: '¡Completaste tu cuerpo!',
@@ -316,6 +321,7 @@ export const SKINS: Record<SkinId, Skin> = {
       match:
         'Solo sirven en su planta, que es la que llevan dibujada. A una planta con herrería ya no le afecta nada, salvo un Cambiazo.',
       operationsTitle: 'Tretas',
+      clash: 'La piedra rompe techos rivales y el vidrio cuida los tuyos. Solo sirven en la planta que llevan dibujada.',
     },
     story: 'En la loma hay más piedra que tierra. Para sembrar, cada quien aventó las suyas del otro lado de la barda. Del otro lado también sembraban. Ya viene la helada.',
     won: '¡Invernadero completo!',

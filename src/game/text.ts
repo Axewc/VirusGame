@@ -212,3 +212,5 @@ export function shortfall(system: readonly Module[], skin: Skin): string {
   if (missing === 1) return `Te faltó ${one}`;
   return `Te faltaron ${missing} ${thing}s${infected.length > 0 ? ` ${healthyOnes(skin)}` : ''}`;
 }
+
+export const capitalized = (text: string) => text[0]!.toUpperCase() + text.slice(1);

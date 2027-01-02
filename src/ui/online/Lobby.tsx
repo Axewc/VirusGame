@@ -10,8 +10,10 @@ import { Button } from '../Button.tsx';
 import { Choice } from '../Choice.tsx';
 import { HelpSheet } from '../HelpSheet.tsx';
 import { Live } from '../Live.tsx';
+import { needsTour } from '../settings.ts';
 import { useSkin } from '../skin.ts';
 import { ThemeChoice } from '../ThemeChoice.tsx';
+import { Tutorial } from '../Tutorial.tsx';
 import { rem, usePalette, useType } from '../theme.ts';
 import { share } from './address.ts';
 import { Notice, Page } from './Page.tsx';
@@ -45,6 +47,9 @@ export function Lobby({ state, ask, onLeave, onSkin }: Props) {
   /** Somebody about to be taken out: it takes a second tap. */
   const [leaving, setLeaving] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
+  const [tour, setTour] = useState(false);
+  // Once the title has the focus, so that it goes back there.
+  useEffect(() => setTour(needsTour()), []);
 
   const send = (command: Command) => {
     setLeaving(null);
@@ -149,6 +154,7 @@ export function Lobby({ state, ask, onLeave, onSkin }: Props) {
         <Button label="Salir de la sala" kind="secondary" onPress={onLeave} />
       </View>
       <ThemeChoice onSkin={onSkin} />
+      <Tutorial visible={tour} onClose={() => setTour(false)} />
       <HelpSheet visible={help} onClose={() => setHelp(false)} />
     </Page>
   );

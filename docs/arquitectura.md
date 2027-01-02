@@ -140,7 +140,8 @@ stateDiagram-v2
 - **La pausa entre turnos** es un hueco aparte, antes de cada rival: de 0 a 3 s, 1.25 por defecto. No cambia la velocidad del movimiento.
 - **Se puede adelantar.** El botón «Adelantar», o mantener la mesa oprimida, divide todos los tiempos entre tres.
 - **Se puede saltar.** Un toque en la mesa, Enter o Espacio pasa a la jugada siguiente.
-- **Se detiene** mientras Ayuda o Ajustes están abiertos.
+- **Se detiene** mientras Ayuda, Ajustes o el tutorial están abiertos.
+- **El tutorial** (`src/ui/Tutorial.tsx`) se abre solo una vez: sobre la primera mesa contra la máquina o en la sala de espera, nunca en una partida en línea, donde corre el reloj. Se vuelve a ver desde la ayuda.
 - **Se guarda al resolver, no al terminar de mostrar.** Cerrar la app a media animación no pierde la jugada.
 
 ## Tocar y arrastrar
