@@ -114,3 +114,8 @@ export const saveLeaving = (codes: readonly string[]) => save(LEAVING_KEY, codes
 /** Twice the time in each turn, in every room. */
 export const loadSlow = async () => (await load(SLOW_KEY)) === 'on';
 export const saveSlow = (slow: boolean) => save(SLOW_KEY, slow ? 'on' : '');
+
+/** Whether they have already closed the tutorial. Without storage it comes back with each visit. */
+const TOUR_KEY = 'cyber-systems/tour';
+export const loadToured = async () => (await load(TOUR_KEY)) === 'seen';
+export const saveToured = () => save(TOUR_KEY, 'seen');
