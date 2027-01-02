@@ -1,6 +1,6 @@
 import { aimOf, hits, type Effect, type PlayRecord } from '../../game/record.ts';
 import { HUMAN } from '../../game/turn.ts';
-import type { Phase, Timing } from '../../game/useGame.ts';
+import type { Phase, Timing } from '../../game/useShow.ts';
 import type { Cue, ThemeSound } from '../../sound/cues.ts';
 
 // All in ms, counted from the start of the phase.

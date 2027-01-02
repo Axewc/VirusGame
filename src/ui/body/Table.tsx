@@ -14,6 +14,7 @@ import { HUMAN } from '../../game/turn.ts';
 import { useSpoken } from '../Live.tsx';
 import { Scroller } from '../Scroller.tsx';
 import { useSkin } from '../skin.ts';
+import { nameSize, SeatMark } from '../SeatMark.tsx';
 import { playerTarget, SeatSlot } from '../slots.tsx';
 import type { Picking, TableProps } from '../table.ts';
 import { rem, usePalette, useTextScale } from '../theme.ts';
@@ -161,7 +162,8 @@ export function Table(props: TableProps) {
     switch (step) {
       case 'waiting':
         if (current !== HUMAN) return props.told || `Turno de ${players[current]!.name}`;
-        return props.record && props.record.action !== 'pass' ? props.told : 'Te quedaste sin cartas';
+        if (props.record && props.record.action !== 'pass') return props.told;
+        return me.hand.length > 0 && !props.record ? 'Tu turno' : 'Te quedaste sin cartas';
       case 'idle':
         return 'Tu turno: elige una carta';
       case 'stuck':
@@ -222,9 +224,10 @@ function Seat({ player, index, picking, note, active, own = false, compact = fal
     >
       <View style={compact ? styles.seatSide : styles.seatHeader}>
         <View style={styles.nameRow}>
-          <Text style={[styles.name, { color: palette.text }]}>{player.name}</Text>
+          <Text style={[styles.name, { color: palette.text }, compact && { fontSize: rem(nameSize(player.name, 72, 16, 0.58)) }]}>{player.name}</Text>
           {compact && count}
         </View>
+        <SeatMark seat={index} color={palette.muted} />
         <Text
           style={compact ? [styles.noteCompact, { color: palette.muted }] : [styles.note, { color: palette.muted }]}
           numberOfLines={compact ? 3 : textScale < 1.3 ? 1 : 3}
@@ -246,11 +249,11 @@ const styles = StyleSheet.create({
   seatOwn: { paddingBottom: 14 },
   seatCompact: { flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 5, minHeight: 62 },
   seatSide: { width: rem(104) },
-  nameRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  nameRow: { flexDirection: 'row', gap: 4, alignItems: 'baseline', justifyContent: 'space-between' },
   flexible: { flex: 1 },
   noteCompact: { fontSize: rem(13), lineHeight: rem(16) },
   seatHeader: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  name: { fontSize: rem(16), fontWeight: '700' },
+  name: { flexShrink: 1, fontSize: rem(16), fontWeight: '700' },
   note: { flex: 1, fontSize: rem(14) },
   count: { fontSize: rem(15), fontWeight: '700', fontVariant: ['tabular-nums'] },
   own: { padding: 12, paddingTop: 4, width: '100%', maxWidth: 620, alignSelf: 'center' },

@@ -1,0 +1,9 @@
+# The local copy of the project. What is not here keeps its default.
+project_id = "cyber-systems"
+
+[auth]
+enable_anonymous_sign_ins = true
+
+[functions.room]
+verify_jwt = true
+import_map = "./functions/room/deno.json"

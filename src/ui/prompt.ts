@@ -61,7 +61,9 @@ export function promptWith(words: SignWords, situation: Situation, skin: Skin): 
       const { record, told } = situation;
       if (record?.action === 'pass') return { title: 'Sin cartas', detail: told };
       if (current !== HUMAN) return { title: `Turno de ${players[current]!.name}`, detail: told || previousPlay(situation) };
-      return record ? { title: 'Tu jugada', detail: told } : { title: 'Te quedaste sin cartas', detail: '' };
+      if (record) return { title: 'Tu jugada', detail: told };
+      // With other people, their turn may have gone by already, and is about to be seen.
+      return { title: players[HUMAN]!.hand.length > 0 ? 'Tu turno' : 'Te quedaste sin cartas', detail: '' };
     }
     case 'idle':
       return { title: 'Tu turno', detail: previousPlay(situation) };

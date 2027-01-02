@@ -4,7 +4,7 @@ import type { Card, Color, ModuleStatus, Player } from '../engine/types.ts';
 import type { PlayRecord } from '../game/record.ts';
 import type { Round } from '../game/turn.ts';
 import type { Target } from '../game/targeting.ts';
-import type { Phase, Timing } from '../game/useGame.ts';
+import type { Phase, Timing } from '../game/useShow.ts';
 import type { Point } from './hit.ts';
 import type { ThemeSound } from '../sound/cues.ts';
 

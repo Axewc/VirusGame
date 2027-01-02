@@ -4,14 +4,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { SKINS, type SkinId } from './game/skins.ts';
-import { loadSession, loadSkin, saveSkin } from './game/storage.ts';
+import { loadRoom, loadSession, loadSkin, saveSkin } from './game/storage.ts';
 import { dress, newSession, type Session } from './game/turn.ts';
-import { GameScreen } from './ui/GameScreen.tsx';
 import { HomeScreen } from './ui/HomeScreen.tsx';
+import { LocalGame } from './ui/LocalGame.tsx';
+import { invitedByAddress } from './ui/online/address.ts';
+import { finishLeaving, OnlineScreen } from './ui/online/OnlineScreen.tsx';
 import { SkinContext, useSkin } from './ui/skin.ts';
 import { ALWAYS_DARK, DOUBLE_RING, FontsContext, READY, usePalette } from './ui/theme.ts';
 
-type Screen = { name: 'home'; saved: Session | null } | { name: 'game'; id: number; session: Session };
+type Screen =
+  | { name: 'home'; saved: Session | null; inRoom: boolean }
+  | { name: 'game'; id: number; session: Session }
+  | { name: 'online' };
 
 export function App() {
   const [skin, setSkin] = useState<SkinId | null>(null);
@@ -58,13 +63,22 @@ function Screens({ onSkin }: { onSkin: (skin: SkinId) => void }) {
   const skin = useSkin();
   const [screen, setScreen] = useState<Screen | null>(null);
 
-  const goHome = () => void loadSession().then((saved) => setScreen({ name: 'home', saved }));
-  useEffect(goHome, []);
+  const goHome = () =>
+    void Promise.all([loadSession(), loadRoom()]).then(([saved, room]) => setScreen({ name: 'home', saved, inRoom: room !== '' }));
+  const goOnline = () => setScreen({ name: 'online' });
+  // A link to a room goes straight to it.
+  useEffect(() => (invitedByAddress() ? goOnline() : goHome()), []);
 
-  // The page around the app: the tab's title, and the color behind notches and browser bars.
+  // Apart from the rest: a game with other people also writes there.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.title = skin.title;
+  }, [skin]);
+  // Rooms that do not know yet that the person has left.
+  useEffect(() => void finishLeaving(), []);
+
+  // The page around the app: the color behind notches and browser bars.
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    document.title = skin.title;
     // See the focus rings in public/index.html.
     document.documentElement.toggleAttribute('data-double-ring', DOUBLE_RING[skin.id]);
     document.documentElement.style.background = document.body.style.background = palette.background;
@@ -83,17 +97,20 @@ function Screens({ onSkin }: { onSkin: (skin: SkinId) => void }) {
           canResume={screen.saved !== null}
           onResume={() => screen.saved && start(dress(screen.saved, skin))}
           onStart={(bots) => start(newSession(bots, skin))}
+          inRoom={screen.inRoom}
+          onOnline={goOnline}
           onSkin={onSkin}
         />
       )}
       {screen?.name === 'game' && (
-        <GameScreen
+        <LocalGame
           key={screen.id}
           initial={screen.session}
           onExit={goHome}
           onRestart={(bots) => start(newSession(bots, skin))}
         />
       )}
+      {screen?.name === 'online' && <OnlineScreen onExit={goHome} onSkin={onSkin} />}
     </SafeAreaView>
   );
 }

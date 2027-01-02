@@ -15,11 +15,16 @@ const template = await readFile('scripts/service-worker.js', 'utf8');
 const hash = createHash('sha256').update(template);
 for (const file of files) hash.update(file).update(await readFile(join(dist, file)));
 
-const urls = files.map((file) => (file === 'index.html' ? '/' : `/${file}`));
+// Only what the page itself loads is needed without a connection. The rest is downloaded when it is used: playing online.
+const page = await readFile(join(dist, 'index.html'), 'utf8');
+const later = files.filter((file) => file.endsWith('.js') && !page.includes(file));
+const urls = files
+  .filter((file) => !later.includes(file))
+  .map((file) => (file === 'index.html' ? '/' : `/${file}`));
 await writeFile(
   join(dist, 'sw.js'),
   template
     .replace('__VERSION__', () => hash.digest('hex').slice(0, 12))
     .replace('__FILES__', () => JSON.stringify(urls, null, 2)),
 );
-console.log(`dist/sw.js: ${urls.length} files`);
+console.log(`dist/sw.js: ${urls.length} files, and ${later.length} for later`);

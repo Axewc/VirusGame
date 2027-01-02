@@ -1,4 +1,4 @@
-import type { Timing } from '../../game/useGame.ts';
+import type { Timing } from '../../game/useShow.ts';
 
 /** How long an icon takes to settle after it jumps, in ms. */
 const JUMP = 260;

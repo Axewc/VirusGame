@@ -1,6 +1,6 @@
 import { hits, type Effect, type PlayRecord } from '../game/record.ts';
 import { HUMAN } from '../game/turn.ts';
-import type { Phase } from '../game/useGame.ts';
+import type { Phase } from '../game/useShow.ts';
 import type { Sound } from './waves.ts';
 
 /** What a theme sounds like. Only what changes a module's luck is heard: not installing, nor moving. */

@@ -1,6 +1,6 @@
 import type { Effect, PlayRecord } from '../game/record.ts';
 import { HUMAN } from '../game/turn.ts';
-import type { Phase, Timing } from '../game/useGame.ts';
+import type { Phase, Timing } from '../game/useShow.ts';
 
 /** How long each thing takes to be seen in a theme, in ms. */
 export type Times = {

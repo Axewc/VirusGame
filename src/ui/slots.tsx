@@ -4,6 +4,7 @@ import { healthyCount, MODULES_TO_WIN } from '../engine/rules.ts';
 import type { Module, Player } from '../engine/types.ts';
 import type { Target } from '../game/targeting.ts';
 import { healthyOnes, moduleLabel } from '../game/text.ts';
+import { useRole } from './cast.ts';
 import { useReducedMotion, useShake } from './motion.ts';
 import { usePlace } from './places.ts';
 import { useSkin } from './skin.ts';
@@ -105,7 +106,8 @@ export function SeatSlot({ player, index, active, picking, style, onLayout, chil
   const skin = useSkin();
   const things = skin.kinds.module.toLowerCase();
   const healthy = Math.min(healthyCount(player.system), MODULES_TO_WIN);
-  const label = `${player.name}, ${healthy} de ${MODULES_TO_WIN} ${things}s ${healthyOnes(skin)}${healthy === MODULES_TO_WIN - 1 ? `, a ${skin.feminine ? 'una' : 'uno'} de ganar` : ''}${active ? ', tiene el turno' : ''}`;
+  const { mark } = useRole(index);
+  const label = `${player.name}${mark && `, ${mark}`}, ${healthy} de ${MODULES_TO_WIN} ${things}s ${healthyOnes(skin)}${healthy === MODULES_TO_WIN - 1 ? `, a ${skin.feminine ? 'una' : 'uno'} de ganar` : ''}${active ? ', tiene el turno' : ''}`;
   const target = playerTarget(index);
   const place = usePlace(`seat:${index}`);
   if (!picking.options.has(target)) {
