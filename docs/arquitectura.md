@@ -254,6 +254,18 @@ Para publicar el servidor hace falta un solo archivo, porque Supabase no recibe 
 
 El proyecto de Supabase necesita tres ajustes que no están en las migraciones: entrada anónima encendida, acceso público de Realtime apagado y la bitácora de Auth sin guardar en la base de datos.
 
+**Orden para publicar:** migración, sitio y, al final, la función. La función nueva necesita la migración, y el sitio nuevo entiende a las dos.
+
+### Seguridad
+
+- **Límites.** Todo lo que se pide cuenta, por persona y por red: consultar y jugar, por minuto; entrar, crear y lo demás, cada diez minutos. Los números están en `room_allow` y quedan lejos de lo que pide una partida. Antes, `pace.ts` frena en memoria para que una avalancha no llegue a la base de datos.
+- **La red** sale de `cf-connecting-ip`, que pone Cloudflare. Se guarda una marca cifrada, nunca la dirección.
+- **Si alguien se pasa,** la pantalla espera y vuelve a preguntar sin perder la jugada.
+- **Cuentas.** Un disparador en `auth.users` rechaza a quien no sea anónimo, aunque el correo siga encendido en Supabase. También frena los correos a terceros y los datos propios de más de 1 KB: con la clave pública, cualquiera habla directo con Auth.
+- **Funciones y tablas nuevas** en `public` nacen cerradas: hay que dar permiso a quien las use.
+- **Cabeceras del sitio** en `public/vercel.json`. Solo se carga lo propio: un script, una fuente o un servicio de fuera necesita su lugar en `Content-Security-Policy`. No pongas scripts dentro de `index.html`.
+- **Lo que no se evita:** una llamada rechazada puede gastar cuota de Supabase, y la cuota es de toda la organización.
+
 Lo que solo se ve en el servidor real:
 
 - Un cuerpo demasiado largo se lee completo antes de rechazarlo. Si se deja a medias, la respuesta no sale y la petición se cuelga unos 160 segundos.

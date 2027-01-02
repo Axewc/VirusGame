@@ -63,6 +63,9 @@ const FINAL: readonly Trouble[] = ['noRoom', 'removed', 'outdated', 'signIn'];
 
 /** Nobody answered, or whoever did could not do anything. */
 const isUnheard = (answer: Answer) => !answer.ok && (answer.why === 'offline' || answer.why === 'busy');
+/** It says nothing about the room, and the same can be asked again later. Giving up would lose a play, or somebody's place. */
+export const isPassing = (why: Trouble) => why === 'offline' || why === 'busy' || why === 'tooMany';
+const isForLater = (answer: Answer) => !answer.ok && isPassing(answer.why);
 
 export function openLink(wire: Wire, first: Snapshot, now: () => number = Date.now): Link {
   const listeners = new Set<() => void>();
@@ -123,7 +126,7 @@ export function openLink(wire: Wire, first: Snapshot, now: () => number = Date.n
     const order = ++asked;
     const answer = await wire.ask(command, state.room.code, from());
     if (closed) return answer;
-    if (isUnheard(answer)) {
+    if (command.type === 'sync' || command.type === 'play' ? isForLater(answer) : isUnheard(answer)) {
       failures++;
       // One that is lost on the way is nothing to worry anybody about.
       if (failures > 1 || command.type !== 'sync') set({ lost: true });
@@ -137,8 +140,8 @@ export function openLink(wire: Wire, first: Snapshot, now: () => number = Date.n
     return answer;
   };
 
-  const next = (answer: Answer) => {
-    if (isUnheard(answer)) plan(RETRIES[Math.min(failures, RETRIES.length) - 1]);
+  const next = (answer: Answer, unheard = isUnheard(answer)) => {
+    if (unheard) plan(RETRIES[Math.min(failures, RETRIES.length) - 1]);
     else if (again || outbox) void sync();
     else plan();
   };
@@ -158,8 +161,8 @@ export function openLink(wire: Wire, first: Snapshot, now: () => number = Date.n
     const answer = await send(sending ? { type: 'play', ...sending } : { type: 'sync' });
     busy = false;
     if (closed) return;
-    if (!isUnheard(answer) && outbox === sending) outbox = null;
-    next(answer);
+    if (!isForLater(answer) && outbox === sending) outbox = null;
+    next(answer, isForLater(answer));
   };
 
   let stop = wire.listen(first.id, (revision) => {

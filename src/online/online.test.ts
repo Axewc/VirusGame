@@ -346,6 +346,23 @@ test('leaving is said until it is heard, unless they come back', async () => {
   mock.timers.reset();
 });
 
+test('a goodbye said too often is said again', async () => {
+  clock();
+  let kept: readonly string[] = [];
+  let asked = 0;
+  const wire: Wire = {
+    ask: async () => (++asked < 3 ? { ok: false, why: 'tooMany', room: null } : { ok: true, room: null }),
+    listen: () => () => {},
+  };
+  farewells(wire, (codes) => (kept = codes)).leave('AAAAAA');
+  await pass(500);
+  assert.deepEqual(kept, ['AAAAAA']);
+  await pass(5_000);
+  assert.equal(asked, 3);
+  assert.deepEqual(kept, []);
+  mock.timers.reset();
+});
+
 test('an old version leaves the goodbye for the new one', async () => {
   let kept: readonly string[] = [];
   const wire: Wire = { ask: async () => ({ ok: false, why: 'outdated', room: null }), listen: () => () => {} };
@@ -363,6 +380,32 @@ test('asking while the server still waits for a late play does not delay the nex
   link.wake();
   await pass(6000);
   assert.ok(link.get().room.turn > room.turn);
+  link.close();
+  mock.timers.reset();
+});
+
+test('whoever is told to slow down waits, and the play is not lost', async () => {
+  clock();
+  const { ask, wire } = server(6);
+  const { code } = (await ask('ana', { type: 'create', name: 'Ana' }, null, null)).room!;
+  await ask('beto', { type: 'join', name: 'Beto' }, code, null);
+  await ask('ana', { type: 'start' }, code, null);
+  const first = (await ask('ana', { type: 'sync' }, code, null)).room!;
+  const who = first.view!.current === HUMAN ? 'ana' : 'beto';
+  const room = (await ask(who, { type: 'sync' }, code, null)).room!;
+  let slow = true;
+  let asked = 0;
+  const real = wire(who);
+  const link = openLink({ ...real, ask: async (...all) => (asked++, slow ? { ok: false, why: 'tooMany', room: null } : real.ask(...all)) }, room);
+  link.play(room.turn, decide(room.view!));
+  await pass(20_000);
+  assert.ok(asked >= 3 && asked <= 7, String(asked));
+  assert.equal(link.get().gone, null);
+  assert.equal(link.get().room.turn, room.turn);
+  slow = false;
+  await pass(20_000);
+  assert.ok(link.get().room.turn > room.turn);
+  assert.equal(link.get().lost, false);
   link.close();
   mock.timers.reset();
 });

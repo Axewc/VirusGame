@@ -13,7 +13,8 @@ export const NOTICE: readonly { readonly title: string; readonly text: readonly 
   {
     title: 'Qué se guarda',
     text: [
-      'Tu apodo, tus jugadas, si estás presente, si pides más tiempo y cuántas veces intentas entrar o crear salas.',
+      'Tu apodo, tus jugadas, si estás presente, si pides más tiempo y cuántas veces pides algo al servicio.',
+      'Para frenar abusos, también se cuenta lo que llega de cada red, con una marca cifrada en lugar de tu dirección IP.',
       'Una identidad al azar, con tu dirección IP, qué navegador usas y cuándo entraste.',
       'No pedimos correo, nombre ni ubicación, y no hay anuncios ni analítica. El apodo lo escribes tú: no pongas tu nombre completo ni nada delicado.',
     ],
@@ -32,7 +33,7 @@ export const NOTICE: readonly { readonly title: string; readonly text: readonly 
   {
     title: 'Cuánto tiempo',
     text: [
-      'La sala, con apodos y jugadas: una hora después de terminar, o 24 horas sin uso. Los intentos: una hora. Los registros técnicos de las salas: un día.',
+      'La sala, con apodos y jugadas: una hora después de terminar, o 24 horas sin uso. Los intentos y la cuenta de cada red: unos 80 minutos, como mucho. Los registros técnicos de las salas: un día.',
       'La identidad, con la IP y el navegador: cuando pasan 30 días y ya no la usas.',
       'Si el servicio está en pausa, lo vencido se borra cuando vuelve a funcionar.',
     ],

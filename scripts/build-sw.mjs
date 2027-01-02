@@ -8,7 +8,7 @@ const entries = await readdir(dist, { recursive: true, withFileTypes: true });
 const files = entries
   .filter((entry) => entry.isFile())
   .map((entry) => relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/'))
-  .filter((file) => !['sw.js', 'metadata.json'].includes(file) && !file.endsWith('.map'))
+  .filter((file) => !['sw.js', 'metadata.json', 'vercel.json'].includes(file) && !file.endsWith('.map'))
   .sort();
 
 const template = await readFile('scripts/service-worker.js', 'utf8');

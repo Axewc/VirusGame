@@ -11,8 +11,8 @@ export type Store = {
   readonly save: (room: Room, stamp: number, seen: readonly Seen[], tell: boolean) => Promise<boolean>;
   /** What a seat saw after play number `from` and until `to`, in order. */
   readonly steps: (room: string, seat: number, from: number, to: number) => Promise<readonly Step[]>;
-  /** Writes down one more try. False if there have been too many. */
-  readonly allow: (user: string, what: 'create' | 'join' | 'other') => Promise<boolean>;
+  /** Writes down one more try, of theirs and of their network. False if there have been too many. */
+  readonly allow: (user: string, what: 'create' | 'join' | 'other' | 'often') => Promise<boolean>;
 };
 
 export type Reply =
@@ -45,9 +45,9 @@ export async function handle(store: Store, user: string, body: unknown, clock: (
   }
 
   const { code } = request as Extract<typeof request, { code: string }>;
-  // Only who tries to come in learns whether a code exists. What is asked all the time has no limit, and costs no save.
+  // Only who tries to come in learns whether a code exists. What is asked all the time has a limit of its own, far from any game.
   const often = command.type === 'sync' || command.type === 'play';
-  if (!often && !(await store.allow(user, command.type === 'join' ? 'join' : 'other'))) return refuse('tooMany');
+  if (!(await store.allow(user, often ? 'often' : command.type === 'join' ? 'join' : 'other'))) return refuse('tooMany');
   const seenBy = async (room: Room, now: number) => {
     const seat = room.seats.findIndex((one) => one.user === user);
     const steps = seat >= 0 && canFollow(room, from) ? await store.steps(room.id, seat, from, room.turn) : null;
