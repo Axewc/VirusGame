@@ -5,7 +5,9 @@ import type { Module, Player } from '../../engine/types.ts';
 import { HUMAN } from '../../game/turn.ts';
 import { shake } from '../curves.ts';
 import { along, rocking, useSway, type Clock } from '../feel.ts';
+import { useRole } from '../cast.ts';
 import { usePulse } from '../motion.ts';
+import { SeatMark } from '../SeatMark.tsx';
 import { EmptySlot, ModuleSlot, playerTarget } from '../slots.tsx';
 import type { Picking } from '../table.ts';
 import { keepColors, rem, useTextScale, useType } from '../theme.ts';
@@ -168,6 +170,7 @@ type StripProps = {
 };
 
 function Strip({ player, index, active, height, width, says, fits, onMeasure, thinking, reducedMotion }: StripProps) {
+  const { stone } = useRole(index);
   const sway = useSway(thinking && !reducedMotion, 620);
   const [room, setRoom] = useState(0);
   const type = useType();
@@ -181,11 +184,12 @@ function Strip({ player, index, active, height, width, says, fits, onMeasure, th
     <View {...keepColors} style={[styles.strip, { minHeight: height, backgroundColor: back, borderColor: active ? outline : back }]}>
       <View style={[styles.whose, { maxWidth: width }]}>
       <Animated.View style={{ transform: [{ rotate: rocking(sway, 13) }] }}>
-        <Stone seat={index} size={Math.min(STONE, height - 2)} />
+        <Stone seat={stone} size={Math.min(STONE, height - 2)} />
       </Animated.View>
-      <Text numberOfLines={1} style={[styles.name, type.title, { color: front }]}>
+      <Text numberOfLines={1} style={[styles.name, type.title, { color: front, fontSize: rem(player.name.length > 9 ? 13 : 16) }]}>
         {player.name}
       </Text>
+      <SeatMark seat={index} color={front} />
       <View aria-hidden style={styles.room} onLayout={(event) => setRoom(event.nativeEvent.layout.width)}>
         {says !== '' && (
           <>

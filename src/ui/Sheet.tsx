@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './Button.tsx';
@@ -16,7 +16,10 @@ type Props = {
   children: ReactNode;
 };
 
-/** A page over the game, which stops while it is open. */
+/** What has to stay in sight when the game does not stop: the time that is left. */
+export const SheetNoteContext = createContext<ReactNode>(null);
+
+/** A page over the game. Against the machine, it stops while this is open. */
 export function Sheet({ visible, onClose, title, done, footer, children }: Props) {
   const palette = usePalette();
   const type = useType();
@@ -30,6 +33,7 @@ export function Sheet({ visible, onClose, title, done, footer, children }: Props
           {children}
         </ScrollView>
         <View style={[styles.footer, { borderColor: palette.track }]}>
+          {useContext(SheetNoteContext)}
           {footer}
           <Button label={done} onPress={onClose} />
         </View>

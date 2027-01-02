@@ -8,6 +8,7 @@ import { hush } from '../../sound/player';
 import { Live } from '../Live.tsx';
 import { useToggle } from '../motion.ts';
 import { Scroller } from '../Scroller.tsx';
+import { nameSize, SeatMark } from '../SeatMark.tsx';
 import { useSkin } from '../skin.ts';
 import { CardSlot, playerTarget, SeatSlot } from '../slots.tsx';
 import type { HandCard, Picking, TableProps } from '../table.ts';
@@ -273,6 +274,8 @@ function Seat({ player, index, active, picking, layout, motion, changed, ending,
   const type = useType();
   const mine = index === HUMAN;
   const compact = layout.compact && !ending;
+  // Rivals have names that fit. People may not.
+  const long = compact && nameSize(player.name, NAME_WIDTH - NAME_LEFT, 14, 0.7) < 14;
   return (
     <SeatSlot
       player={player}
@@ -283,8 +286,19 @@ function Seat({ player, index, active, picking, layout, motion, changed, ending,
       style={[styles.seat, compact && styles.seatBeside]}
     >
       <View style={compact ? styles.nameBeside : styles.nameAbove}>
-        <Text style={[compact ? styles.nameSmall : styles.name, type.title, { color: palette.text }]}>{player.name}</Text>
-        <Count healthy={healthyCount(player.system)} />
+        <Text
+          style={[
+            compact ? styles.nameSmall : styles.name,
+            long ? [type.strong, { fontSize: rem(nameSize(player.name, NAME_WIDTH - NAME_LEFT, 14, 0.58)) }] : type.title,
+            { color: palette.text },
+          ]}
+        >
+          {player.name}
+        </Text>
+        <View style={styles.state}>
+          <SeatMark seat={index} color={palette.text} />
+          <Count healthy={healthyCount(player.system)} />
+        </View>
       </View>
       <View style={compact && styles.room}>
         {ending ? (
@@ -361,6 +375,8 @@ function HandItem({ item, layout, drag, faded, leaving, reducedMotion, onPress }
   );
 }
 
+const NAME_LEFT = 12;
+
 const styles = StyleSheet.create({
   room: { flex: 1 },
   split: { flexDirection: 'row' },
@@ -377,9 +393,10 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 5,
   },
-  nameBeside: { width: NAME_WIDTH, paddingLeft: 12, alignItems: 'flex-start' },
+  nameBeside: { width: NAME_WIDTH, paddingLeft: NAME_LEFT, alignItems: 'flex-start' },
+  state: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   name: { fontSize: rem(17), lineHeight: rem(22) },
-  nameSmall: { fontSize: rem(14), lineHeight: rem(18) },
+  nameSmall: { maxWidth: '100%', fontSize: rem(14), lineHeight: rem(18) },
   count: { borderRadius: 2, paddingHorizontal: 5, marginHorizontal: -5 },
   // The border stays where high contrast modes take the background away.
   close: { borderWidth: 1, paddingHorizontal: 4 },

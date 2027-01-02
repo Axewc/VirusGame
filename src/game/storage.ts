@@ -78,3 +78,39 @@ export async function savePause(seconds: number): Promise<void> {
     // See loadSession.
   }
 }
+
+// Playing online. Each one empty until there is something to remember.
+const NAME_KEY = 'cyber-systems/name';
+const ROOM_KEY = 'cyber-systems/room';
+const SLOW_KEY = 'cyber-systems/slow';
+const LEAVING_KEY = 'cyber-systems/leaving';
+
+async function load(key: string): Promise<string> {
+  try {
+    return (await AsyncStorage.getItem(key)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+async function save(key: string, value: string): Promise<void> {
+  try {
+    if (value) await AsyncStorage.setItem(key, value);
+    else await AsyncStorage.removeItem(key);
+  } catch {
+    // See loadSession.
+  }
+}
+
+/** What the others call the person. */
+export const loadName = () => load(NAME_KEY);
+export const saveName = (name: string) => save(NAME_KEY, name);
+/** The code of the room they are in, to go back to it. */
+export const loadRoom = () => load(ROOM_KEY);
+export const saveRoom = (code: string) => save(ROOM_KEY, code);
+/** The codes of the rooms that do not know yet that the person has left. */
+export const loadLeaving = async () => (await load(LEAVING_KEY)).split(' ').filter(Boolean);
+export const saveLeaving = (codes: readonly string[]) => save(LEAVING_KEY, codes.join(' '));
+/** Twice the time in each turn, in every room. */
+export const loadSlow = async () => (await load(SLOW_KEY)) === 'on';
+export const saveSlow = (slow: boolean) => save(SLOW_KEY, slow ? 'on' : '');

@@ -8,6 +8,7 @@ Responde en el idioma de quien escribe. Interfaz y documentación en español de
 
 - `npm run typecheck`: tipos.
 - `npm test`: todas las pruebas. Una sola: `node --test src/engine/engine.test.ts`.
+- `npm run test:db`: tablas de `supabase/`, en un Postgres temporal.
 - `npm run build:web`: sitio en `dist/`.
 - `npm run web`: desarrollo.
 
@@ -15,7 +16,9 @@ Responde en el idioma de quien escribe. Interfaz y documentación en español de
 
 - `src/engine/`: reglas, mazo y rivales. Funciones puras; no importa nada de fuera.
 - `src/game/`: turnos, textos (`skins.ts`, `text.ts`), objetivos (`targeting.ts`), guardado. No importa de `ui`.
-- `src/ui/`: pantallas; un tema por carpeta (`systems`, `workshop`, `body`, `glass`) con el tipo `Pieces` de `table.ts`.
+- `src/room/`: la sala en línea como la lleva el servidor. Funciones puras; las usa `supabase/functions/room`. Nada de `ui`.
+- `src/online/`: conexión con la sala. Solo `service.ts` conoce Supabase, que se descarga al entrar a este modo.
+- `src/ui/`: pantallas; `online/` es entrar, esperar y jugar con personas; un tema por carpeta (`systems`, `workshop`, `body`, `glass`) con el tipo `Pieces` de `table.ts`.
 - `src/sound/`: qué suena y cuándo; las ondas se calculan.
 - `swift/`: segundo motor, atado al primero por `swift-parity.test.ts`.
 

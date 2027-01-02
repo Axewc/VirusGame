@@ -1,12 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import { legalMoves } from '../engine/moves.ts';
 import type { Action, Card } from '../engine/types.ts';
 import { HURRY, paceOf } from '../game/pace.ts';
 import { narrow, targetsOf, type Target } from '../game/targeting.ts';
 import { buttonOf, describe, effectOf, shortfall, whyNot, whyNotHere } from '../game/text.ts';
-import { HUMAN, type Session } from '../game/turn.ts';
-import { useGame } from '../game/useGame.ts';
+import { HUMAN } from '../game/turn.ts';
+import type { Turns } from '../game/useGame.ts';
+import type { Options } from '../game/useShow.ts';
 import { cuesOf, isAttack } from '../sound/cues.ts';
 import { hush, play } from '../sound/player';
 import { Button } from './Button.tsx';
@@ -24,8 +25,9 @@ import { usePause } from './settings.ts';
 import { SettingsSheet } from './SettingsSheet.tsx';
 import { useSkin } from './skin.ts';
 import type { Step } from './table.ts';
-import { HEADER_WIDTH, rem, usePalette, useType } from './theme.ts';
+import { HEADER_WIDTH, rem, usePalette, useTextScale, useType } from './theme.ts';
 import { useDrag, type Hit } from './useDrag.ts';
+import { useKeptFocus } from './useKeptFocus.ts';
 import { useKeys } from './useKeys.ts';
 
 type Selection =
@@ -44,9 +46,29 @@ const HOLD = 300;
 /** Time for a screen reader to say a play. On the web there is no way to know if there is one. */
 const LISTENING = 3500;
 
-type Props = { initial: Session; onExit: () => void; onRestart: (bots: number) => void };
+/** From this width the clock fits over the deck, with letters of the usual size. */
+const CLOCK_FITS = 360;
 
-export function GameScreen({ initial, onExit, onRestart }: Props) {
+/** What a game with other people adds to the same table. */
+export type Online = {
+  /** Above what is left in the deck. Null if this room has no limit: otherwise its place is kept, so that nothing jumps. */
+  readonly clock: ReactNode;
+  /** Under the header, only when there is something to say. */
+  readonly banner: (turns: Turns, behindSheet: boolean) => ReactNode;
+  /** Something else is over the table. */
+  readonly covered: boolean;
+  readonly settings: { slow: { on: boolean; onChange: (on: boolean) => void } | null };
+};
+
+type Props = {
+  /** Where the turns come from. A hook: always the same one for as long as the screen is there. */
+  useTurns: (options: Options) => Turns;
+  onExit: () => void;
+  onAgain: () => void;
+  online?: Online;
+};
+
+export function GameScreen({ useTurns, onExit, onAgain, online }: Props) {
   const palette = usePalette();
   const skin = useSkin();
   const type = useType();
@@ -61,7 +83,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const [holding, setHolding] = useState(false);
   const hurried = hurry || holding;
   const speed = hurried ? HURRY : 1;
-  const { game, session, notes, changed, broken, record, last, round, phase, told, act, skip, canPlay } = useGame(initial, skin, {
+  const turns = useTurns({
     timing,
     reducedMotion,
     held: sheet === 'help' || sheet === 'settings',
@@ -70,12 +92,16 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     hurried,
     reading: useScreenReader() ? LISTENING : 0,
   });
+  const { game, session, notes, changed, broken, record, last, round, phase, told, act, skip, canPlay } = turns;
   // The count has to match the table, so it opens once the play being shown is over. It never covers the end of the game.
   const still = phase === 'settled';
   const won = game.winner !== null;
   useLayoutEffect(() => {
     if (sheet === 'asked' && still) setSheet(won ? null : 'count');
   }, [sheet, still, won]);
+  // On a narrow screen, or with large letters, the clock has a line for itself.
+  const { width } = useWindowDimensions();
+  const clockApart = width < CLOCK_FITS * useTextScale();
   const places = useRef<Places>(new Map()).current;
 
   const me = game.players[HUMAN]!;
@@ -102,6 +128,8 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   };
   const over = game.winner !== null;
   useEffect(focusHand, [over]);
+  // With other people, buttons also go away in the turns of the others.
+  useKeptFocus(focusHand, online !== undefined);
 
   const turnAt = useRef(0);
   useLayoutEffect(() => {
@@ -121,6 +149,13 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   useEffect(() => {
     if (gone) setSelection(NOTHING);
   }, [gone]);
+
+  // With other people a turn can end without the person having played. What they had half chosen is of no use in the next one:
+  // the table and the hand are others. Only the card stays.
+  useEffect(() => {
+    if (canPlay) return;
+    setSelection((old) => (old.mode === 'discard' ? NOTHING : old.mode === 'play' && old.picked.length > 0 ? { ...old, picked: [] } : old));
+  }, [canPlay]);
 
   // Say aloud each play as it starts. At the end the web moves the focus to the result; elsewhere it has to be said.
   const [news, setNews] = useState('');
@@ -157,7 +192,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   // While rivals play, a tap or a key goes on to the next one. It never plays anything.
   const rivalsTurn = !canPlay && !over;
   useEffect(() => {
-    if (Platform.OS !== 'web' || !rivalsTurn || sheet) return;
+    if (Platform.OS !== 'web' || !rivalsTurn || sheet || online?.covered) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
       const { target } = event;
@@ -167,7 +202,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [rivalsTurn, sheet, skip]);
+  }, [rivalsTurn, sheet, online?.covered, skip]);
 
   // The last tap to skip a play must not land on the buttons that take its place.
   const endedAt = useRef(0);
@@ -310,21 +345,26 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
       <Live text={news} />
       <View style={[styles.header, { maxWidth: HEADER_WIDTH[skin.id] }]}>
         <HeaderButton label="Salir" onPress={onExit} />
-        <Pressable
-          role="button"
-          aria-label={`Mazo ${game.deck.length}, descarte ${game.discardPile.length}. Ver qué cartas faltan`}
-          onPress={() => setSheet(still ? 'count' : 'asked')}
-          style={styles.deck}
-        >
-          <Text style={[styles.deckText, type.medium, { color: palette.text }]}>
-            {sheet === 'asked' ? 'Abriendo…' : `Mazo ${game.deck.length} · Descarte ${game.discardPile.length}`}
-          </Text>
-        </Pressable>
+        <View style={styles.middle}>
+          <Pressable
+            role="button"
+            aria-label={`Mazo ${game.deck.length}, descarte ${game.discardPile.length}. Ver qué cartas faltan`}
+            onPress={() => setSheet(still ? 'count' : 'asked')}
+            style={[styles.deck, online?.clock != null && !clockApart && styles.deckBelow]}
+          >
+            <Text style={[styles.deckText, type.medium, { color: palette.text }]}>
+              {sheet === 'asked' ? 'Abriendo…' : `Mazo ${game.deck.length} · Descarte ${game.discardPile.length}`}
+            </Text>
+          </Pressable>
+          {online?.clock != null && !clockApart && <View style={styles.clock}>{online.clock}</View>}
+        </View>
         <View style={styles.tools}>
           <HeaderButton label="Ayuda" onPress={() => setSheet('help')} />
           <Gear onPress={() => setSheet('settings')} />
         </View>
       </View>
+      {online?.clock != null && clockApart && <View style={styles.clockApart}>{online.clock}</View>}
+      {online?.banner(turns, sheet !== null && sheet !== 'asked')}
       <PlacesContext value={places}>
         <Speed value={speed}>
           {/* A scroll still scrolls: only a tap that nothing else takes gets here. And a card that is dragged. */}
@@ -426,7 +466,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
       </PlacesContext>
       {lifted && <Ghost key={lifted.id} card={lifted} ghost={ghost} aimed={aim !== null} reducedMotion={reducedMotion} />}
       <HelpSheet visible={sheet === 'help'} onClose={close} />
-      <SettingsSheet visible={sheet === 'settings'} onClose={close} />
+      <SettingsSheet visible={sheet === 'settings'} onClose={close} online={online?.settings} />
       <CountSheet visible={sheet === 'count'} onClose={close} session={session} />
     </View>
   );
@@ -435,7 +475,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     if (over) {
       return (
         <View style={styles.buttons}>
-          <Button label="Otra partida" onPress={afterEnd(() => onRestart(game.players.length - 1))} />
+          <Button label={online ? 'Revancha' : 'Otra partida'} onPress={afterEnd(onAgain)} />
           <Button label="Inicio" kind="secondary" onPress={afterEnd(onExit)} />
         </View>
       );
@@ -443,6 +483,8 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
     if (!canPlay) {
       // Not after your own play: the second tap of a double one would land on it.
       if (game.current === HUMAN) return null;
+      // Nobody can hurry a person: only what has already happened.
+      if (online && !turns.behind && !hurry) return null;
       return (
         <View style={styles.buttons}>
           <Button label="Adelantar" kind="secondary" pressed={hurry} onPress={() => setHurry(!hurry)} />
@@ -498,6 +540,11 @@ const styles = StyleSheet.create({
   headerButton: { minHeight: 44, minWidth: 56, alignItems: 'center', justifyContent: 'center' },
   headerLabel: { fontSize: rem(16), userSelect: 'none' },
   tools: { flexDirection: 'row', alignItems: 'center' },
+  middle: { flexShrink: 1 },
+  /** Over the top of the button, which stays as tall as a finger needs. */
+  clock: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', pointerEvents: 'none' },
+  deckBelow: { paddingTop: rem(21), paddingBottom: 2 },
+  clockApart: { minHeight: rem(22), alignItems: 'center' },
   deck: { flexShrink: 1, minHeight: 44, paddingHorizontal: 6, paddingVertical: 4, justifyContent: 'center' },
   // Underlined: it opens something, and does not look like the other buttons.
   deckText: { textAlign: 'center', fontSize: rem(14), fontVariant: ['tabular-nums'], textDecorationLine: 'underline', userSelect: 'none' },

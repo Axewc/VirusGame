@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Producto** | Juego de cartas contra rivales controlados por la máquina, web e instalable |
-| **Versión del documento** | 1.1, 31 de diciembre de 2026 |
-| **Estado** | Cuatro temas, con ritmo ajustable y cuenta de cartas. Techo de Vidrio es el más reciente |
+| **Producto** | Juego de cartas contra la máquina o con otras personas, web e instalable |
+| **Versión del documento** | 1.2, 1 de enero de 2027 |
+| **Estado** | Cuatro temas, con ritmo ajustable y cuenta de cartas. Lo más reciente: partidas en línea |
 | **Sitio** | <https://cyber-systems-seven.vercel.app> |
 
 ## 1. Problema
@@ -13,7 +13,7 @@ Los juegos de cartas de ataque y defensa son rápidos y divertidos, pero piden r
 
 ## 2. Visión
 
-Una partida completa en pocos minutos, desde un enlace, en cualquier dispositivo y sin conexión. Con identidad propia, para que se reconozca sin leer el nombre, y con turnos que se entienden con solo verlos.
+Una partida completa en pocos minutos, desde un enlace, en cualquier dispositivo, y sin conexión si es contra la máquina. Con identidad propia, para que se reconozca sin leer el nombre, y con turnos que se entienden con solo verlos.
 
 ## 3. Para quién
 
@@ -29,10 +29,10 @@ Estos perfiles son supuestos de trabajo; todavía no se han validado con persona
 
 1. Que alguien sin experiencia termine una partida sin ayuda.
 2. Que cada jugada rival se entienda al verla: quién, qué y a quién.
-3. Que funcione en teléfonos pequeños, tabletas y computadoras, sin conexión.
+3. Que funcione en teléfonos pequeños, tabletas y computadoras. Contra la máquina, también sin conexión.
 4. Que añadir un tema no toque las reglas.
 
-**Fuera de alcance por ahora:** partidas entre personas, cuentas, clasificación, compras, anuncios, niveles de dificultad y tiendas de apps.
+**Fuera de alcance por ahora:** partidas con desconocidos, chat, cuentas, clasificación, compras, anuncios, niveles de dificultad y tiendas de apps.
 
 ## 5. Requisitos funcionales
 
@@ -61,7 +61,7 @@ Estados: ✅ publicado · 🎨 en diseño, con prototipo · ⬜ pendiente.
 | R-6 | Elegir carta mientras juegan los demás | ✅ |
 | R-7 | Jugar al tocar el blanco, sin botón de confirmar. Instalar y dejar a todos sin cartas conservan su botón | ✅ |
 
-R-3 solo existe frente a la máquina. Si algún día hay partidas entre personas, el ritmo lo pondrán ellas.
+R-3 solo existe frente a la máquina. Entre personas, el ritmo lo ponen ellas y el límite por turno.
 
 ### Estrategia
 
@@ -83,12 +83,23 @@ Criterio de aceptación de E-2: si se reparte de otro modo todo lo oculto, la cu
 | T-3 | Avisar antes de elegir un tema con insectos | ✅ |
 | T-4 | Techo de Vidrio: invernaderos, piedras con carácter y golpes con peso | ✅ |
 
+### En línea
+
+| ID | Requisito | Estado |
+|---|---|---|
+| L-1 | Jugar de 2 a 6 personas con un enlace o código, sin cuenta | ✅ |
+| L-2 | Cada quien con su tema; bots en los lugares libres | ✅ |
+| L-3 | Límite por turno de 45 s, 90 s o ninguno, y el doble para quien lo pida | ✅ |
+| L-4 | Conservar el lugar tras un corte; un bot juega los turnos perdidos | ✅ |
+| L-5 | Ningún dispositivo recibe cartas que esa persona no puede ver | ✅ |
+| L-6 | Decir qué se guarda antes de entrar | ✅ |
+
 ### Plataforma y sonido
 
 | ID | Requisito | Estado |
 |---|---|---|
 | W-1 | Instalar desde el navegador | ✅ |
-| W-2 | Jugar sin conexión después de la primera visita | ✅ |
+| W-2 | Jugar contra la máquina sin conexión después de la primera visita | ✅ |
 | W-3 | Modo claro y oscuro según el dispositivo | ✅ |
 | W-4 | Sonidos propios, apagados hasta que se activan | ✅ |
 | W-5 | Apps para iPhone y Android | ⬜ |
@@ -100,13 +111,13 @@ Criterio de aceptación de E-2: si se reparte de otro modo todo lo oculto, la cu
 | Accesibilidad | Objetivo: WCAG 2.2 AA. Partida completa con teclado, con flechas entre blancos y Escape para soltar la carta, jugadas anunciadas a lectores de pantalla, texto hasta 200 % y respeto al movimiento reducido |
 | Objetivos táctiles | 44 px, salvo en dos casos. En Órganos con tres o más rivales en un teléfono angosto, un órgano rival baja a unos 30 px de ancho. En Techo de Vidrio con cinco rivales las casas miden de 30 a 38 px de ancho y al menos 44 de alto; tocar una planta que no sirve no juega nada y explica por qué |
 | Tamaños | De 320×568 a 1280×800, vertical y horizontal |
-| Privacidad | Sin cuentas ni analítica. La partida no sale del dispositivo |
+| Privacidad | Sin cuentas ni analítica. Contra la máquina, la partida no sale del dispositivo. En línea se guarda lo mínimo, con borrado automático y un aviso antes de entrar |
 | Reglas | Las versiones en TypeScript y Swift coinciden turno por turno |
 | Originalidad | Meta: nombres, dibujos, personajes, textos y sonidos propios. Pendiente: revisar los nombres de Órganos y de sus tratamientos. Cada letra lleva su licencia |
 
 ## 7. Cómo se mide
 
-El juego no recoge datos, así que se mide con pruebas automáticas, simulaciones y [cinco personas](pruebas/cinco-personas.md).
+El juego no mide a quien juega, así que se evalúa con pruebas automáticas, simulaciones, [cinco personas](pruebas/cinco-personas.md) y una [partida en línea de cuatro](pruebas/en-linea.md).
 
 | Pregunta | Meta | Hoy |
 |---|---|---|
@@ -136,7 +147,8 @@ Todo sale de partidas simuladas, con el tema Sistemas. Con la pausa por defecto 
 | 5 | Ritmo nuevo y cuenta de cartas en los tres temas: R-2 a R-7 y E-1 a E-4 | ✅ Publicado; falta probarlo con personas |
 | 6 | Techo de Vidrio: aspecto, movimiento, voces y sonido | ✅ |
 | 7 | Prueba con cinco personas y ajustes | Pendiente, ya con los cuatro temas |
-| 8 | Apps nativas o partidas entre personas | Por decidir |
+| 8 | Partidas en línea con salas por código | ✅ Publicado; falta probarlo con personas |
+| 9 | Apps nativas | Por decidir |
 
 ## 9. Riesgos
 
@@ -147,6 +159,7 @@ Todo sale de partidas simuladas, con el tema Sistemas. Con la pausa por defecto 
 | El movimiento puede ir lento en teléfonos modestos | Falta medirlo en un teléfono real; recortar primero los adornos |
 | Lo vistoso cansa al repetirse | Pausa ajustable, adelantar y frases escasas |
 | Las reglas están escritas dos veces | Prueba de paridad obligatoria |
+| El servicio gratis se pausa tras una semana con poca actividad, y alcanza para unas 1,000 partidas al mes | Sirve para probar. Si el modo se usa, plan de pago. Un proyecto en pausa se reactiva pronto o se borra: mientras, no se borra lo vencido |
 | El repositorio no tiene licencia | Decidirla antes de aceptar contribuciones externas |
 
 ## 10. Por decidir

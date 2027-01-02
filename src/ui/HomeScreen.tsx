@@ -1,26 +1,30 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SKIN_IDS, SKINS, type SkinId } from '../game/skins.ts';
+import type { SkinId } from '../game/skins.ts';
 import { MAX_BOTS } from '../game/turn.ts';
 import { useInstall } from '../install/useInstall';
 import { Button } from './Button.tsx';
 import { Choice } from './Choice.tsx';
 import { Gear } from './Gear.tsx';
 import { HelpSheet } from './HelpSheet.tsx';
-import { PIECES, usePieces } from './pieces.ts';
+import { usePieces } from './pieces.ts';
 import { SettingsSheet } from './SettingsSheet.tsx';
 import { Sheet } from './Sheet.tsx';
 import { useSkin } from './skin.ts';
+import { ThemeChoice } from './ThemeChoice.tsx';
 import { rem, usePalette, useTextScale, useType } from './theme.ts';
 
 type Props = {
   canResume: boolean;
   onResume: () => void;
   onStart: (bots: number) => void;
+  /** There is a room to go back to. */
+  inRoom: boolean;
+  onOnline: () => void;
   onSkin: (skin: SkinId) => void;
 };
 
-export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
+export function HomeScreen({ canResume, onResume, onStart, inRoom, onOnline, onSkin }: Props) {
   const palette = usePalette();
   const skin = useSkin();
   const type = useType();
@@ -47,31 +51,7 @@ export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
         <Text style={[styles.lead, type.regular, { color: palette.muted }]}>{skin.lead}</Text>
       </View>
 
-      <Choice
-        label="Tema"
-        stacked
-        value={skin.id}
-        onChange={onSkin}
-        options={SKIN_IDS.map((id) => {
-          const { Sample } = PIECES[id];
-          const { name, notice } = SKINS[id];
-          return {
-            value: id,
-            label: notice ? `${name}, ${notice.toLowerCase()}` : name,
-            content: (
-              <View style={styles.skin}>
-                <View style={styles.sample}>
-                  <Sample />
-                </View>
-                <View style={styles.skinWords}>
-                  <Text style={[styles.skinName, type.strong, { color: palette.text }]}>{name}</Text>
-                  {notice && <Text style={[styles.notice, type.regular, { color: palette.muted }]}>{notice}</Text>}
-                </View>
-              </View>
-            ),
-          };
-        })}
-      />
+      <ThemeChoice onSkin={onSkin} />
       <Choice
         label="Rivales"
         value={bots}
@@ -84,8 +64,10 @@ export function HomeScreen({ canResume, onResume, onStart, onSkin }: Props) {
       />
 
       <View style={styles.actions}>
-        {canResume && <Button label="Continuar partida" onPress={onResume} />}
-        <Button label={canResume ? 'Partida nueva' : 'Jugar'} kind={canResume ? 'secondary' : 'primary'} onPress={() => onStart(bots)} />
+        {inRoom && <Button label="Volver a la sala" onPress={onOnline} />}
+        {canResume && <Button label="Continuar partida" kind={inRoom ? 'secondary' : 'primary'} onPress={onResume} />}
+        <Button label={canResume ? 'Partida nueva' : 'Jugar'} kind={canResume || inRoom ? 'secondary' : 'primary'} onPress={() => onStart(bots)} />
+        {!inRoom && <Button label="Jugar en línea" kind="secondary" onPress={onOnline} />}
         <Button label="Cómo se juega" kind="secondary" onPress={() => setHelpVisible(true)} />
         <Button label="La historia" kind="secondary" onPress={() => setStoryVisible(true)} />
         {install.prompt && <Button label="Instalar en este dispositivo" kind="secondary" onPress={install.prompt} />}
@@ -106,11 +88,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginRight: -9 },
   title: { flexShrink: 1, letterSpacing: -0.8 },
   lead: { fontSize: rem(18), lineHeight: rem(26) },
-  skin: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 6, minHeight: 40 },
-  sample: { width: 112 },
-  skinWords: { flex: 1 },
-  notice: { fontSize: rem(14), lineHeight: rem(18), userSelect: 'none' },
-  skinName: { fontSize: rem(16), userSelect: 'none' },
   count: { fontSize: rem(19), userSelect: 'none' },
   actions: { gap: 12 },
   hint: { fontSize: rem(15), lineHeight: rem(22), textAlign: 'center' },

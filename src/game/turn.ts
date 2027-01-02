@@ -51,19 +51,35 @@ export function dress(session: Session, skin: Skin): Session {
 export const mustPass = ({ winner, players, current }: GameState) =>
   winner === null && players[current]!.hand.length === 0;
 
-/** Plays a turn. Lost turns in a row count as one play. Null if the action is not legal, like a late second tap. */
-export function advance(session: Session, action: Action, skin: Skin): { session: Session; record: PlayRecord } | null {
-  const { game } = session;
+/** What a turn did to the game, and who lost theirs with it: lost turns in a row count as one play. */
+export type Played = { readonly after: GameState; readonly players: readonly number[] };
+
+/** Plays a turn. Null if the action is not legal, like a late second tap. */
+export function playOut(action: Action, game: GameState): Played | null {
   if (validate(action, game) !== null) return null;
   let after = play(action, game);
-  let record = recordOf(action, game, after);
-  let notes = withNote(session.notes, game.current, describe(action, game, HUMAN, skin));
-
-  while (action.type === 'pass' && mustPass(after) && !record.players.includes(after.current)) {
-    record = { ...record, players: [...record.players, after.current] };
-    notes = withNote(notes, after.current, describe(action, after, HUMAN, skin));
+  const players = [game.current];
+  while (action.type === 'pass' && mustPass(after) && !players.includes(after.current)) {
+    players.push(after.current);
     after = play(action, after);
   }
+  return { after, players };
+}
+
+/** Plays a turn and tells it. Null if the action is not legal. */
+export function advance(session: Session, action: Action, skin: Skin): { session: Session; record: PlayRecord } | null {
+  const played = playOut(action, session.game);
+  return played && annotate(session, action, played, skin);
+}
+
+/** Tells a play that has already been made, here or somewhere else. */
+export function annotate(session: Session, action: Action, { after, players }: Played, skin: Skin): { session: Session; record: PlayRecord } {
+  const { game } = session;
+  const record: PlayRecord = { ...recordOf(action, game, after), players };
+  const notes = players.reduce(
+    (all, player) => withNote(all, player, describe(action, { ...game, current: player }, HUMAN, skin)),
+    session.notes,
+  );
 
   const own = game.current === HUMAN && action.type !== 'pass';
   const old = own ? [] : (session.changed ?? []);
@@ -75,7 +91,7 @@ export function advance(session: Session, action: Action, skin: Skin): { session
     return place?.player === HUMAN && place.module.status === 'healthy';
   });
   const pile = new Set(after.discardPile.map((card) => card.id));
-  const tossed = [...tossedOf(session), ...thrownUnseen(action, game)].filter((id) => pile.has(id));
+  const tossed = [...tossedOf(session), ...thrownUnseen(action, game, HUMAN)].filter((id) => pile.has(id));
   const blows = record.effects.filter((e) => e.from === HUMAN && game.current !== HUMAN && (e.type === 'infect' || e.type === 'unprotect' || e.type === 'destroy'));
   const pelted = session.pelted === undefined ? {} : { pelted: session.pelted + blows.length };
   // What is swapped is not missing: something came back for it.
@@ -85,11 +101,11 @@ export function advance(session: Session, action: Action, skin: Skin): { session
   return { session: { game: after, notes, changed, broken, tossed, ...pelted, round }, record };
 }
 
-/** What `action` sends to the discard pile without the person seeing it. */
-function thrownUnseen(action: Action, { players, current }: GameState): number[] {
-  if (action.type === 'discard') return current === HUMAN ? [] : [...action.cards];
+/** What `action` sends to the discard pile without `viewer` seeing it. */
+export function thrownUnseen(action: Action, { players, current }: GameState, viewer: number): number[] {
+  if (action.type === 'discard') return current === viewer ? [] : [...action.cards];
   if (action.type !== 'forceDiscard') return [];
-  return players.flatMap((player, i) => (i === HUMAN || i === current ? [] : player.hand.map((card) => card.id)));
+  return players.flatMap((player, i) => (i === viewer || i === current ? [] : player.hand.map((card) => card.id)));
 }
 
 const withNote = (notes: readonly string[], player: number, note: string) =>

@@ -5,6 +5,7 @@ import { healthyCount } from '../../engine/rules.ts';
 import type { Player } from '../../engine/types.ts';
 import { HUMAN, sentence } from '../../game/turn.ts';
 import { hits } from '../../game/record.ts';
+import { useCast } from '../cast.ts';
 import { easeIn, easeOut, travel } from '../curves.ts';
 import { type Clock, along, rocking, useClock, useSway } from '../feel.ts';
 import { Live } from '../Live.tsx';
@@ -53,12 +54,14 @@ export function Table(props: TableProps) {
   const threatened = phase === 'showing' && record?.action === 'attack' ? record.effects.map(({ module }) => module) : [];
 
   // Somebody speaks once the play has been seen, and until the next one. The end has a line of its own.
+  const cast = useCast();
+  const botAt = (seat: number) => (cast ? cast[seat]!.bot : seat);
   const said = useRef(NOTHING_SAID);
   const [voice, setVoice] = useState<Voice | null>(null);
   const seen = before ? null : last;
   useEffect(() => {
     if (!seen) return;
-    const next = voiceOf(seen, players, said.current);
+    const next = voiceOf(seen, players, said.current, botAt);
     said.current = next.said;
     setVoice(next.voice);
   }, [seen]);
@@ -68,7 +71,7 @@ export function Table(props: TableProps) {
     return () => clearTimeout(timer);
   }, [voice, over]);
   useEffect(() => {
-    if (over) setVoice(winner === HUMAN ? null : { seat: winner, text: lineOf(winner, 'won') });
+    if (over) setVoice(winner === HUMAN || botAt(winner) === 0 ? null : { seat: winner, text: lineOf(botAt(winner), 'won') });
   }, [over]);
 
   // Missing cards leave their room, so that nothing jumps when a hand is emptied.

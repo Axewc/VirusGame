@@ -2,7 +2,7 @@
 
 **Un juego de cartas para arruinarle el plan a tus rivales antes de que te lo arruinen a ti.** Junta cuatro piezas que funcionen mientras los demás las infectan, las roban y las cambian de lugar.
 
-Se juega en el navegador, contra 1 a 5 rivales controlados por la máquina. Sin cuenta, sin anuncios y sin conexión una vez abierto.
+Se juega en el navegador, contra 1 a 5 rivales controlados por la máquina o con hasta cinco personas en una sala. Sin cuenta ni anuncios. Contra la máquina, también sin conexión una vez abierto.
 
 ### [▶ Jugar ahora](https://cyber-systems-seven.vercel.app)
 
@@ -48,14 +48,15 @@ Gana quien tenga primero cuatro módulos sin infectar. [Reglas completas](docs/r
 
 ## Qué incluye
 
-- **Instalable y sin conexión,** desde el navegador.
+- **Instalable,** desde el navegador. Contra la máquina se juega sin conexión.
+- **En línea:** de 2 a 6 personas entran con un enlace o un código, cada una con su tema. Los lugares libres pueden ser de bots.
 - **Guarda cada turno:** cierra y continúa después.
 - **A tu ritmo:** cada rival enseña su carta antes de usarla. La pausa entre turnos se ajusta en el engrane y se puede adelantar.
 - **Toca o arrastra** tus cartas.
 - **Cuenta cartas:** toca «Mazo» para ver cuáles faltan, solo con lo que cualquiera en la mesa habría visto.
 - **Explica:** dice por qué una carta no se puede jugar y qué hizo cada rival.
 - **Accesible:** teclado (flechas entre blancos, Escape para soltar la carta), lector de pantalla, texto grande, modo oscuro y movimiento reducido.
-- **Privado:** sin cuentas ni analítica; la partida no sale de tu dispositivo.
+- **Privado:** sin cuentas ni analítica. Contra la máquina, la partida no sale de tu dispositivo. En línea se guarda lo mínimo por un tiempo corto: lo explica el aviso de privacidad, antes de entrar.
 - **Del teléfono a la computadora.**
 
 ![La carta que juega un rival, arrastrar sobre un blanco, la cuenta de cartas y los ajustes](docs/img/ritmo.png)
@@ -78,6 +79,7 @@ npm run web
 |---|---|
 | `npm run web` | Desarrollo en el navegador |
 | `npm test` | Pruebas del motor, los rivales y la lógica de la interfaz |
+| `npm run test:db` | Tablas del modo en línea. Necesita Postgres instalado |
 | `npm run typecheck` | Revisión de tipos |
 | `npm run build:web` | Genera el sitio en `dist/`, instalable y sin conexión |
 
@@ -87,6 +89,7 @@ React Native y Expo, con TypeScript. El motor son funciones puras, sin React, y 
 flowchart LR
     web["Web instalable"] --> ui["ui<br/>pantallas y temas"]
     ui --> game["game<br/>turnos, textos, guardado"]
+    ui --> online["online<br/>conexión con la sala"] -.-> server["Supabase<br/>room + engine"]
     ui --> sound["sound"] --> game
     game --> engine["engine<br/>reglas y rivales"]
 ```
@@ -95,10 +98,13 @@ flowchart LR
 src/engine/    Reglas, turnos y rivales
 src/game/      Partida en curso, textos y selección de objetivos
 src/ui/        Pantallas y temas
+src/online/    Conexión con la sala en línea
+src/room/      La sala, como la lleva el servidor
 src/sound/     Sonidos calculados, sin archivos de audio
 src/install/   Instalación desde el navegador
 public/        Página, manifiesto e iconos
-scripts/       Service worker para jugar sin conexión
+scripts/       Service worker para jugar sin conexión, y herramientas del modo en línea
+supabase/      Tablas y función del modo en línea
 swift/         Motor, rivales y juego de terminal en Swift
 docs/          Producto, arquitectura, reglas y diseños
 ```

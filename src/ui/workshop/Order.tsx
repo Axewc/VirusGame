@@ -4,6 +4,7 @@ import { healthyCount, MODULES_TO_WIN } from '../../engine/rules.ts';
 import type { Player } from '../../engine/types.ts';
 import { HUMAN } from '../../game/turn.ts';
 import { useOnce } from '../motion.ts';
+import { nameSize, SeatMark } from '../SeatMark.tsx';
 import { EmptySlot, ModuleSlot, playerTarget } from '../slots.tsx';
 import type { Picking } from '../table.ts';
 import { keepColors, rem, usePalette, useType } from '../theme.ts';
@@ -45,7 +46,7 @@ export function Order({ player, index, active, picking, layout, changed, broken,
   const isFramed = (id: number) => picking.options.has(`module:${id}`) || picking.picked.includes(`module:${id}`);
   return (
     <View style={[styles.order, !above && styles.beside, !(active && !above) && styles.inset, won && { marginBottom: STAMP - overlapOf(height) - 2 }]}>
-      <Stub player={player} active={active} above={above} width={above ? undefined : stub + (active ? EDGE : 0)} />
+      <Stub player={player} index={index} active={active} above={above} width={above ? undefined : stub + (active ? EDGE : 0)} />
       {active ? <View style={styles.torn} /> : !above && !(system[0] && isFramed(system[0].id)) && <Perforation />}
       <View style={[!above && styles.cells, styles.places, { height }]}>
         {system.map((module) => {
@@ -106,7 +107,7 @@ export function Order({ player, index, active, picking, layout, changed, broken,
   );
 }
 
-function Stub({ player, active, above, width }: { player: Player; active: boolean; above: boolean; width: number | undefined }) {
+function Stub({ player, index, active, above, width }: { player: Player; index: number; active: boolean; above: boolean; width: number | undefined }) {
   const paper = usePaper();
   const type = useType();
   const [back, front] = active ? [INK, paper.on] : [paper.on, INK];
@@ -122,7 +123,8 @@ function Stub({ player, active, above, width }: { player: Player; active: boolea
         { backgroundColor: back, borderColor: active ? paper.on : back },
       ]}
     >
-      <Text style={[styles.name, type.title, { color: front }]}>{player.name}</Text>
+      <Text style={[styles.name, type.title, { color: front }, width !== undefined && { fontSize: rem(nameSize(player.name, width - 20, 17, 0.44)) }]}>{player.name}</Text>
+      <SeatMark seat={index} color={front} />
       <View style={[styles.count, close && [styles.close, { backgroundColor: front }]]}>
         <Text style={[styles.countText, type.strong, { color: close ? back : front }]}>
           {healthy}/{MODULES_TO_WIN}

@@ -64,8 +64,8 @@ const QUIET = 3;
 
 export type Voice = { readonly seat: number; readonly text: string };
 
-/** Who says something about a play, if anybody, and what is remembered of it. */
-export function voiceOf(record: PlayRecord, players: readonly Player[], said: Said): { voice: Voice | null; said: Said } {
+/** Who says something about a play, if anybody, and what is remembered of it. `botAt` says which rival sits there: 0 is a person. */
+export function voiceOf(record: PlayRecord, players: readonly Player[], said: Said, botAt: (seat: number) => number = (seat) => seat): { voice: Voice | null; said: Said } {
   const actor = record.players[0]!;
   const quiet = said.quiet + 1;
   const pick = (): { seat: number; mood: Mood; must: boolean } | null => {
@@ -99,20 +99,20 @@ export function voiceOf(record: PlayRecord, players: readonly Player[], said: Sa
   const attacks = (said.times.attacks ?? 0) + (record.action === 'attack' ? 1 : 0);
   const silent = { voice: null, said: { ...said, quiet, times: { ...said.times, attacks } } };
   const next = pick();
-  if (!next || next.seat === HUMAN || (!next.must && quiet <= QUIET)) return silent;
+  if (!next || next.seat === HUMAN || botAt(next.seat) === 0 || (!next.must && quiet <= QUIET)) return silent;
   const { seat, mood } = next;
   const key = `${seat} ${mood}`;
   const time = said.times[key] ?? 0;
   return {
-    voice: { seat, text: lineOf(seat, mood, time) },
+    voice: { seat, text: lineOf(botAt(seat), mood, time) },
     said: { quiet: 0, near: mood === 'near' ? [...said.near, seat] : said.near, times: { ...said.times, attacks, [key]: time + 1 } },
   };
 }
 
 /** Each one in turn, so that none is heard twice in a row. Each rival starts at a different one. */
-export function lineOf(seat: number, mood: Mood, time = 0): string {
-  const lines = LINES[(seat - 1) % LINES.length]![mood];
-  return lines[(time + seat) % lines.length]!;
+export function lineOf(bot: number, mood: Mood, time = 0): string {
+  const lines = LINES[(bot - 1) % LINES.length]![mood];
+  return lines[(time + bot) % lines.length]!;
 }
 
 export const EVERY_LINE = LINES.flatMap((moods) => Object.values(moods).flat());

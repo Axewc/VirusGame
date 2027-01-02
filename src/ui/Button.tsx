@@ -2,9 +2,18 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSkin } from './skin.ts';
 import { BUTTON, rem, usePalette, useType } from './theme.ts';
 
-type Props = { label: string; onPress: () => void; kind?: 'primary' | 'secondary'; /** Only for what stays on or off. */ pressed?: boolean; disabled?: boolean };
+type Props = {
+  label: string;
+  /** Said instead, when the label alone is not enough. It has to contain it. */
+  about?: string;
+  onPress: () => void;
+  kind?: 'primary' | 'secondary';
+  /** Only for what stays on or off. */
+  pressed?: boolean;
+  disabled?: boolean;
+};
 
-export function Button({ label, onPress, kind = 'primary', pressed: on, disabled = false }: Props) {
+export function Button({ label, about, onPress, kind = 'primary', pressed: on, disabled = false }: Props) {
   const palette = usePalette();
   const type = useType();
   const { radius, outlined } = BUTTON[useSkin().id];
@@ -12,6 +21,7 @@ export function Button({ label, onPress, kind = 'primary', pressed: on, disabled
   return (
     <Pressable
       role="button"
+      aria-label={about}
       aria-pressed={on}
       onPress={onPress}
       disabled={disabled}
