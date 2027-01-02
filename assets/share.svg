@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<!-- What messaging apps show next to a link: public/share.png. The title and the two middle modules also fit in a square crop. -->
+<style>
+@font-face { font-family: Title; src: url(fonts/ArchivoSemiExpanded-ExtraBold.ttf) }
+@font-face { font-family: Words; src: url(fonts/Archivo-SemiBold.ttf) }
+</style>
+<rect width="1200" height="630" fill="#CDD2CF"/>
+<g fill="#1A1C1D">
+<text x="324" y="122" font-family="Title" font-size="114" letter-spacing="-2">Cyber</text>
+<text x="324" y="222" font-family="Title" font-size="114" letter-spacing="-2">Systems</text>
+<text x="328" y="294" font-family="Words" font-size="42">Juego de cartas</text>
+</g>
+<!-- The wild card -->
+<path fill="#1F5FA8" d="M0 0h300v83H0z"/><path fill="#B3262E" d="M0 82h300v83H0z"/><path fill="#1E7348" d="M0 164h300v83H0z"/><path fill="#F2B81F" d="M0 246h300v84H0z"/>
+<circle cx="150" cy="163" r="100" fill="#1A1C1D"/>
+<g transform="translate(84 97) scale(2.75)" fill="none" stroke="#F3F5F3" stroke-width="7"><circle cx="24" cy="24" r="12.500"/><path d="m15 15-9-9M33 15l9-9M15 33l-9 9M33 33l9 9"/></g>
+<!-- The malware, on its way to the last module -->
+<path fill="#F2B81F" d="M900 0h300v330H900z"/>
+<g transform="translate(936 46) scale(4.75)">
+<path fill="#1A1C1D" d="M0 37C6 30 9 13 26 12c11 0 15 10 15 21v4Z"/>
+<circle cx="13.5" cy="15" r="7" fill="#1A1C1D" stroke="#F2B81F" stroke-width="2.5"/>
+<path fill="#1A1C1D" d="M12 36h6v7h-6zM32 36h6v7h-6zM40 31h8v4.500h-8z"/>
+<circle cx="8" cy="31" r="2" fill="#F2B81F"/>
+<path fill="#F2B81F" transform="translate(19.500 16.500) scale(.38)" d="M28 1 7 28h14l-5 19 25-29H27l9-17Z"/>
+</g>
+<!-- Healthy, protected, immunized and infected -->
+<path fill="#1F5FA8" d="M0 330h300v300H0z"/>
+<path fill="#B3262E" d="M300 330h300v300H300z"/>
+<path fill="#1E7348" d="M600 330h300v300H600z"/>
+<path fill="#F3F5F3" d="M900 330h300v240H900z"/>
+<path fill="#F2B81F" d="M900 570h300v60H900z"/>
+<path fill="#F3F5F3" transform="translate(54 388) scale(4)" d="M9 41a9 9 0 0 1-3-17.400A10.500 10.500 0 0 1 19 11a12 12 0 0 1 21.600 9.600A10.600 10.600 0 0 1 39 41Z"/>
+<g transform="translate(363 356) scale(3.625)">
+<path stroke="#F3F5F3" stroke-width="5" d="M16 3v42M32 3v42M3 16h42M3 32h42"/>
+<path fill="#F3F5F3" d="M9 9h30v30H9z"/><path fill="#B3262E" d="M14.500 14.500h19v19h-19z"/><path fill="#F3F5F3" d="M19.500 19.500h9v9h-9z"/>
+</g>
+<path fill="#F3F5F3" d="M300 568h300v36H300zM600 356h300v36H600zM600 568h300v36H600z"/>
+<g transform="translate(678 408) scale(3)">
+<circle cx="24" cy="24" r="21" fill="#F3F5F3"/><circle cx="24" cy="24" r="8" fill="#1E7348"/><path stroke="#1E7348" stroke-width="6" d="M24 24 46 2"/>
+</g>
+<path stroke="#1A1C1D" stroke-width="8" d="M900 382h62M1138 382h62M900 430h62M1138 430h62M900 478h62M1138 478h62M900 526h62M1138 526h62"/>
+<path fill="#1A1C1D" transform="translate(970 372) scale(3.333)" d="M28 1 7 28h14l-5 19 25-29H27l9-17Z"/>
+<path stroke="#1A1C1D" stroke-width="8" d="M0 330h1200M900 570h300M300 0v630M600 330v300M900 0v630"/>
+</svg>

@@ -17,7 +17,8 @@ for (const file of files) hash.update(file).update(await readFile(join(dist, fil
 
 // Only what the page itself loads is needed without a connection. The rest is downloaded when it is used: playing online.
 const page = await readFile(join(dist, 'index.html'), 'utf8');
-const later = files.filter((file) => file.endsWith('.js') && !page.includes(file));
+// The preview image is only for messaging apps.
+const later = files.filter((file) => file === 'share.png' || (file.endsWith('.js') && !page.includes(file)));
 const urls = files
   .filter((file) => !later.includes(file))
   .map((file) => (file === 'index.html' ? '/' : `/${file}`));
